@@ -98,22 +98,94 @@ test.describe('DCC Sheet UI', () => {
     ).toBeTruthy()
   }
 
-  test('ability check from the sheet posts a chat card', async ({ page }) => {
+  test('ability check from the sheet posts one chat card for the clicked ability', async ({ page }) => {
     await openSmokeSheet(page, 'SMOKE Ability')
-    await clickRollAndExpectChat(
-      page,
-      '.dcc.actor.sheet .ability-box[data-ability="str"] [data-action="rollAbilityCheck"]',
-      'Strength check'
-    )
+    const before = await page.evaluate(() => game.messages.size)
+    await page.locator('.dcc.actor.sheet .ability-row[data-ability="str"] [data-action="rollAbilityCheck"]').first().click()
+    await page.waitForFunction(n => game.messages.size > n, before, { timeout: 10000 })
+    const result = await page.evaluate(() => {
+      const last = game.messages.contents.at(-1)
+      const sheet = [...foundry.applications.instances.values()]
+        .find(a => a.actor?.name === 'SMOKE Ability')
+      return {
+        cardinality: game.messages.size,
+        ability: last?.getFlag('dcc', 'Ability') ?? null,
+        isAbilityCheck: last?.getFlag('dcc', 'isAbilityCheck') ?? null,
+        editDialogOpen: !!document.querySelector('.dcc.ability-score-config'),
+        sheetOpen: !!sheet?.rendered
+      }
+    })
+    expect(result.cardinality).toBe(before + 1)
+    expect(result.ability).toBe('str')
+    expect(result.isAbilityCheck).toBe(true)
+    // Rolling must not submit and close the sheet or open the edit dialog
+    expect(result.sheetOpen).toBe(true)
+    expect(result.editDialogOpen).toBe(false)
   })
 
-  test('saving throw from the sheet posts a chat card', async ({ page }) => {
+  test('saving throw from the sheet posts one chat card for the clicked save', async ({ page }) => {
     await openSmokeSheet(page, 'SMOKE Save')
-    await clickRollAndExpectChat(
-      page,
-      '.dcc.actor.sheet .saving-throw-box[data-save="ref"] [data-action="rollSavingThrow"]',
-      'Reflex save'
-    )
+    const before = await page.evaluate(() => game.messages.size)
+    await page.locator('.dcc.actor.sheet .saving-throw-box[data-save="ref"] [data-action="rollSavingThrow"]').first().click()
+    await page.waitForFunction(n => game.messages.size > n, before, { timeout: 10000 })
+    const result = await page.evaluate(() => ({
+      cardinality: game.messages.size,
+      save: game.messages.contents.at(-1)?.getFlag('dcc', 'Save') ?? null
+    }))
+    expect(result.cardinality).toBe(before + 1)
+    expect(result.save).toBe('ref')
+  })
+
+  test('the luck row rolls under and over as its buttons state', async ({ page }) => {
+    await page.evaluate(async () => {
+      const actor = await Actor.create({
+        name: 'V14 Luck Direction',
+        type: 'Player',
+        system: { abilities: { lck: { value: 11, max: 11 } } }
+      })
+      await actor.sheet.render(true)
+    })
+    await page.waitForSelector('.dcc.actor.sheet', { timeout: 10000 })
+
+    const luckRolls = page.locator('.dcc.actor.sheet .ability-row[data-ability="lck"] .ability-rolls button')
+    await expect(luckRolls).toHaveCount(2)
+
+    const rollTypeAfter = async (index, expected) => {
+      const before = await page.evaluate(() => game.messages.size)
+      await luckRolls.nth(index).click()
+      await page.waitForFunction(n => game.messages.size > n, before, { timeout: 10000 })
+      const flags = await page.evaluate(() => {
+        const message = game.messages.contents.at(-1)
+        return { rollType: message.getFlag('dcc', 'RollType'), ability: message.getFlag('dcc', 'Ability') }
+      })
+      expect(flags.ability).toBe('lck')
+      expect(flags.rollType).toBe(expected)
+    }
+
+    // Roll Under must not be treated as a plain check, and Roll Over must not
+    // fall back to the legacy luck-is-always-under heuristic
+    await rollTypeAfter(0, 'AbilityCheckRollUnder')
+    await rollTypeAfter(1, 'AbilityCheck')
+  })
+
+  test('the status strip follows hit points and armor class without a tab switch', async ({ page }) => {
+    await openSmokeSheet(page, 'SMOKE Status')
+    const sheet = page.locator('.dcc.actor.sheet')
+    const status = sheet.locator('.sheet-status')
+
+    await expect(status.locator('.status-hp')).toContainText('HP')
+    await expect(status.locator('.status-ac')).toContainText('AC')
+
+    await page.evaluate(async () => {
+      const actor = game.actors.getName('SMOKE Status')
+      // AC is derived from the ability score while computeAC is on
+      await actor.update({ 'system.config.computeAC': false })
+      await actor.update({ 'system.attributes.hp.value': 7, 'system.attributes.hp.max': 9, 'system.attributes.ac.value': 14 })
+    })
+
+    await expect(status.locator('.status-hp')).toContainText('7 / 9')
+    await expect(status.locator('.status-ac')).toContainText('14')
+    await expect(sheet.locator('nav [data-tab="character"]')).toHaveClass(/active/)
   })
 
   test('morale from the NPC sheet posts a morale card (#972)', async ({ page }) => {
@@ -255,6 +327,15 @@ test.describe('DCC Sheet UI', () => {
       // Switch back to Character tab and verify ability scores are visible
       await page.click('.dcc.actor.sheet nav [data-tab="character"]')
       await expect(page.locator('input[name="system.abilities.str.value"]')).toBeVisible()
+
+      // The main tabs are real buttons: Tab reaches the next one and Enter
+      // activates it (Foundry's tab action runs on the button itself).
+      await page.locator('.dcc.actor.sheet nav [data-tab="character"]').focus()
+      await page.keyboard.press('Tab')
+      await expect(page.locator('.dcc.actor.sheet nav [data-tab="equipment"]')).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(page.locator('.dcc.actor.sheet nav [data-tab="equipment"]')).toHaveClass(/active/)
+      await expect(page.locator('.dcc.actor.sheet nav [data-tab="equipment"]')).toHaveAttribute('aria-pressed', 'true')
     })
 
     test('thrown weapons render a shadow row that rolls a missile-side attack (issue #595)', async ({ page }) => {
@@ -378,6 +459,108 @@ test.describe('DCC Sheet UI', () => {
       await expect(contents).toBeHidden()
       await sheet.locator('.container-row [data-action="containerToggle"]').click()
       await expect(contents).toBeVisible()
+    })
+
+    test('weapon section headers add a melee and a ranged weapon to empty lists', async ({ page }) => {
+      await page.evaluate(async () => {
+        await Actor.create({ name: 'V14 Add Weapon Probe', type: 'Player' })
+      })
+
+      await openActorSheet(page, 'V14 Add Weapon Probe')
+      await page.click('.dcc.actor.sheet nav [data-tab="equipment"]')
+      const sheet = page.locator('.dcc.actor.sheet')
+
+      // Both lists are empty and still offer their add action
+      await expect(sheet.locator('.player-weapon-list')).toHaveCount(2)
+      const meleeAdd = sheet.locator('[data-action="itemCreate"][data-melee="true"]')
+      const rangedAdd = sheet.locator('[data-action="itemCreate"][data-melee="false"]')
+      await expect(meleeAdd).toHaveCount(1)
+      await expect(rangedAdd).toHaveCount(1)
+
+      const weaponTypes = async () => page.evaluate(() =>
+        game.actors.getName('V14 Add Weapon Probe').items
+          .filter(i => i.type === 'weapon')
+          .map(i => i.system.melee))
+
+      await meleeAdd.click()
+      await expect.poll(weaponTypes, { timeout: 5000 }).toEqual([true])
+      await rangedAdd.click()
+      await expect.poll(weaponTypes, { timeout: 5000 }).toEqual([true, false])
+
+      // The new rows render with their labeled actions in the matching list
+      await expect(sheet.locator('.player-weapon').nth(0).locator('[data-action="rollWeaponAttack"]').first()).toHaveText('Attack')
+    })
+
+    test('a weapon note with quotes renders verbatim and survives another edit', async ({ page }) => {
+      const note = 'Flüstert "leise" & schnitzt <fein>'
+      await page.evaluate(async (summary) => {
+        const actor = await Actor.create({
+          name: 'V14 Note Probe',
+          type: 'Player',
+          items: [{ type: 'weapon', name: 'V14 Note Dagger', system: { melee: true, quantity: 1, description: { summary } } }]
+        })
+        return actor.id
+      }, note)
+
+      await openActorSheet(page, 'V14 Note Probe')
+      await page.click('.dcc.actor.sheet nav [data-tab="equipment"]')
+      const sheet = page.locator('.dcc.actor.sheet')
+      const notesInput = sheet.locator('input[name$=".system.description.summary"]')
+      await expect(notesInput).toHaveValue(note)
+
+      // Another form edit re-renders the part — the note must come back intact
+      await sheet.locator('.player-weapon [data-action="increaseQty"]').first().click()
+      await expect.poll(async () => page.evaluate(() =>
+        game.actors.getName('V14 Note Probe').items.getName('V14 Note Dagger').system.quantity), { timeout: 5000 }).toBe(2)
+      await expect(notesInput).toHaveValue(note)
+    })
+
+    test('a 460px sheet keeps weapon names, actions and labels fully visible', async ({ page }) => {
+      await page.evaluate(async () => {
+        await Actor.create({
+          name: 'V14 Narrow Weapons',
+          type: 'Player',
+          system: { config: { showBackstab: true } },
+          items: [
+            {
+              type: 'weapon',
+              name: 'Dolch mit gewickeltem Ledergriff',
+              system: { melee: true, thrown: true, range: '10/20/30', toHit: '+2', damage: '1d4', quantity: 1, equipped: true }
+            },
+            { type: 'weapon', name: 'Kurzbogen', system: { melee: false, toHit: '+1', damage: '1d6', range: '50/100/200', quantity: 1 } }
+          ]
+        })
+      })
+
+      await openActorSheet(page, 'V14 Narrow Weapons')
+      await page.evaluate(async () => {
+        const sheet = [...foundry.applications.instances.values()].find(a => a.actor?.name === 'V14 Narrow Weapons')
+        await sheet?.setPosition({ width: 460 })
+      })
+      await page.click('.dcc.actor.sheet nav [data-tab="equipment"]')
+      const sheet = page.locator('.dcc.actor.sheet')
+
+      const layout = await page.evaluate(() => {
+        const root = [...foundry.applications.instances.values()].find(a => a.actor?.name === 'V14 Narrow Weapons').element
+        const part = root.querySelector('[data-application-part="equipment"]')
+        const clipped = [...part.querySelectorAll('.player-weapon button, .weapon-shadow-row button')]
+          .filter(b => b.scrollWidth > b.clientWidth + 1)
+          .map(b => b.textContent.trim())
+        return {
+          width: root.getBoundingClientRect().width,
+          overflowX: part.scrollWidth > part.clientWidth,
+          clipped
+        }
+      })
+      expect(layout.width).toBeLessThan(500)
+      expect(layout.overflowX).toBe(false)
+      expect(layout.clipped).toEqual([])
+
+      // All three actions of the versatile dagger and both adds are present
+      await expect(sheet.locator('.player-weapon [data-action="rollWeaponAttack"]').first()).toHaveText('Attack')
+      await expect(sheet.locator('.backstab-button')).toHaveCount(2)
+      await expect(sheet.locator('.weapon-shadow-row .weapon-button')).toHaveText('Thrown')
+      await expect(sheet.locator('.weapon-section-header [data-action="itemCreate"]')).toHaveCount(2)
     })
 
     test('NPC equipment tab renders all sections flat without subtabs', async ({ page }) => {
@@ -640,12 +823,12 @@ test.describe('DCC Sheet UI', () => {
           const sheet = actor.sheet
 
           // Synthesize a dragstart event whose setData call we capture. _onDragStart
-          // reads only currentTarget.dataset, target.classList/getAttribute, and the
-          // actor — no live DOM render required.
-          const fire = (dataset, classes = []) => {
+          // reads only currentTarget (dataset + classList) and the actor — no live
+          // DOM render required.
+          const fire = (dataset, classes = [], currentTargetClasses = []) => {
             let captured
             sheet._onDragStart({
-              currentTarget: { dataset, parentElement: null },
+              currentTarget: { dataset, classList: { contains: (c) => currentTargetClasses.includes(c) }, parentElement: null },
               target: {
                 classList: { contains: (c) => classes.includes(c) },
                 getAttribute: () => null
@@ -657,7 +840,8 @@ test.describe('DCC Sheet UI', () => {
 
           observed.actorId = actor.id
           observed.initiative = fire({ drag: 'true', dragAction: 'initiative' })
-          observed.weapon = fire({ drag: 'true', dragAction: 'weapon', itemId: weapon.id }, ['backstab-button'])
+          observed.weapon = fire({ drag: 'true', dragAction: 'weapon', itemId: weapon.id }, [], ['backstab-button'])
+          observed.weaponWithoutBackstab = fire({ drag: 'true', dragAction: 'weapon', itemId: weapon.id })
           observed.spellItem = fire({ drag: 'true', dragAction: 'item', itemId: spell.id })
           observed.nonDraggable = fire({ dragAction: 'initiative' })
 
@@ -691,6 +875,7 @@ test.describe('DCC Sheet UI', () => {
       expect(result.initiative).toMatchObject({ type: 'Initiative', actorId: result.actorId, data: {} })
       expect(result.weapon).toMatchObject({ dccType: 'Weapon', actorId: result.actorId })
       expect(result.weapon.dccData.backstab).toBe(true)
+      expect(result.weaponWithoutBackstab.dccData.backstab).toBe(false)
       // Spells drag as 'DCC Item' (suppresses Foundry's default macro creation).
       expect(result.spellItem.type).toBe('DCC Item')
       expect(result.spellItem.uuid).toBeTruthy()

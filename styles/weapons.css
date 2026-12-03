@@ -2,6 +2,32 @@
 /*  Weapons                                  */
 /* ----------------------------------------- */
 
+.dcc .weapon-section-header {
+  align-items: stretch;
+  display: flex;
+  gap: 4px;
+
+  > .box-title {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  /* The add action lives beside the title strip, never under the
+     absolutely-positioned compendium link. */
+  > .weapon-add {
+    align-items: center;
+    display: inline-flex;
+    flex: 0 0 auto;
+    gap: 4px;
+    padding: 0 6px;
+    white-space: nowrap;
+
+    &:hover {
+      text-shadow: none;
+    }
+  }
+}
+
 .dcc .weapon-list {
   display: grid;
   font-family: var(--system-data-font), serif;
@@ -24,6 +50,107 @@
     display: grid;
     font-family: var(--system-data-font), serif;
     grid-template-columns: 25px minmax(110px, 1fr) 55px 60px minmax(100px, 2fr) 48px;
+  }
+
+  &.player-weapon-list {
+    display: block;
+    padding: 5px;
+
+    .player-weapon {
+      display: block;
+      margin: 0 0 8px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid var(--system-border-subtle-color);
+
+      input:not([type='checkbox']) {
+        max-width: 100%;
+        min-width: 0;
+        text-align: left;
+      }
+
+      .weapon-header,
+      .weapon-actions,
+      .weapon-details {
+        /* width is explicit: the inherited justify-items: center on .weapon
+           otherwise shrink-wraps each row */
+        width: 100%;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 5px 8px;
+        min-width: 0;
+      }
+
+      .weapon-name {
+        flex: 1 1 150px;
+      }
+
+      .weapon-actions {
+        margin: 4px 0;
+      }
+
+      .weapon-button,
+      .backstab-button {
+        position: relative;
+        width: auto;
+        height: auto;
+        margin: 0;
+        padding: 3px 8px;
+        border: 1px solid var(--system-border-color);
+        border-radius: 3px;
+        background: transparent;
+        color: inherit;
+        font-family: var(--system-label-font), serif;
+        font-size: 12px;
+        line-height: 1.2;
+        cursor: pointer;
+
+        &:hover { background: var(--system-input-background); }
+      }
+
+      .weapon-button::before { content: none; }
+
+      /* The old control was a 22px icon, so its "2" overlay was centred on
+         that box; on a labelled button the marker sits inline before the
+         text instead of on top of it. */
+      .weapon-button .two-weapon-overlay {
+        margin-right: 4px;
+        position: static;
+        transform: none;
+      }
+
+      .weapon-details label {
+        display: inline-flex;
+        align-items: center;
+        flex: 1 1 130px;
+        gap: 4px;
+        color: var(--system-text-muted-color);
+        font-size: 0.9em;
+      }
+
+      /* The free-text note gets its own line so its content stays readable */
+      .weapon-details label:has(.weapon-notes) {
+        flex: 1 1 100%;
+      }
+
+      .weapon-details label input { flex: 1 1 50px; }
+
+      .weapon-controls { white-space: nowrap; }
+    }
+
+    .weapon-shadow-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 8px;
+      margin: 0 0 8px 18px;
+      padding-left: 8px;
+      border-left: 2px solid var(--system-border-subtle-color);
+
+      .weapon-button { flex: 0 0 auto; }
+      .shadow-name { flex: 1 1 100%; }
+      .shadow-value { white-space: nowrap; }
+    }
   }
 
   .weapon-list-header {

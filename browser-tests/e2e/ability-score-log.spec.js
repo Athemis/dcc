@@ -685,17 +685,17 @@ test.describe('DCC Ability Score Log E2E Tests', () => {
     })
   })
 
-  test('clicking the ability title rolls a check without opening the edit dialog (issue #779)', async ({ page }) => {
+  test('the ability roll button rolls a check without opening the edit dialog (issue #779)', async ({ page }) => {
     await createAndOpenActor(page)
 
-    // With the log enabled the title label drops its `for=` so a click is not
+    // With the log enabled the row label drops its `for=` so a click is not
     // forwarded to the readonly value input (which carries the edit action).
-    const strTitle = page.locator('.dcc.actor.sheet .ability-box[data-ability="str"] label.box-title.rollable')
-    await expect(strTitle).not.toHaveAttribute('for')
+    const strRow = page.locator('.dcc.actor.sheet .ability-row[data-ability="str"]')
+    await expect(strRow.locator('.ability-name')).not.toHaveAttribute('for')
 
     const messagesBefore = await page.evaluate(() => game.messages.size)
 
-    await strTitle.click()
+    await strRow.locator('[data-action="rollAbilityCheck"]').click()
     await page.waitForFunction(n => game.messages.size > n, messagesBefore, { timeout: 10000 })
 
     // The check rolled (a chat card was created) ...

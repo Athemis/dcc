@@ -10,6 +10,82 @@
     margin-bottom: 8px;
   }
 
+  /* Status strip + navigation stay put; only the tab content scrolls. */
+  .sheet-navigation {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+  }
+
+  .sheet-status {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    font-family: var(--system-data-font), serif;
+    font-size: 12px;
+    gap: 4px 14px;
+    padding: 2px 0 4px;
+
+    .status-item {
+      align-items: center;
+      display: inline-flex;
+      gap: 4px;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+
+    .status-value {
+      font-weight: bold;
+    }
+
+    /* Read-only listing: same chip look, never a control. */
+    .action-die-chip {
+      cursor: default;
+      pointer-events: none;
+    }
+  }
+
+  /* Player tabs wrap instead of overflowing: the class list grows with each
+     class and localized labels are wider than the English ones. */
+  .sheet-tabs.player-tabs {
+    align-items: center;
+    border-top: 0;
+    column-gap: 2px;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    line-height: 1.6;
+    margin-bottom: 8px;
+    max-height: none;
+    row-gap: 0;
+
+    button[data-tab] {
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      color: inherit;
+      cursor: pointer;
+      flex: 0 0 auto;
+      font: inherit;
+      padding: 4px 5px;
+      white-space: nowrap;
+
+      &.active {
+        border-bottom-color: var(--system-primary-color);
+        font-weight: bold;
+      }
+
+      &:hover {
+        box-shadow: none;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--system-primary-color);
+        outline-offset: -2px;
+      }
+    }
+  }
+
   /* Responsive tabs with overflow dropdown */
   .sheet-tabs.responsive-tabs {
     display: flex;
@@ -119,7 +195,7 @@
     margin: 0 0 6px;
   }
 
-  a[data-tab] {
+  :is(a, button)[data-tab] {
     padding: 4px 0 4px 0;
 
     &::before {
@@ -128,108 +204,108 @@
     }
   }
 
-  a[data-tab='armor']::before {
+  :is(a, button)[data-tab='armor']::before {
     content: '\f3ed';
   }
 
-  a[data-tab='character']::before {
+  :is(a, button)[data-tab='character']::before {
     content: '\f007';
   }
 
 
-  a[data-tab='cleric']::before {
+  :is(a, button)[data-tab='cleric']::before {
     content: '\f3ed';
   }
 
-  a[data-tab='description']::before {
+  :is(a, button)[data-tab='description']::before {
     content: '\f249';
   }
 
-  a[data-tab='dwarf']::before {
+  :is(a, button)[data-tab='dwarf']::before {
     content: '\f6eb';
   }
 
-  a[data-tab='effects']::before {
+  :is(a, button)[data-tab='effects']::before {
     content: '\e59f';
   }
 
-  a[data-tab='elf']::before {
+  :is(a, button)[data-tab='elf']::before {
     content: '\f56b';
   }
 
-  a[data-tab='equipment']::before {
+  :is(a, button)[data-tab='equipment']::before {
     content: '\f71d';
   }
 
-  a[data-tab='halfling']::before {
+  :is(a, button)[data-tab='halfling']::before {
     content: '\e139';
   }
 
-  a[data-tab='item']::before {
+  :is(a, button)[data-tab='item']::before {
     content: '\f723';
   }
 
-  a[data-tab='judge-description']::before {
+  :is(a, button)[data-tab='judge-description']::before {
     content: '\e3a5';
   }
 
-  a[data-tab='level']::before {
+  :is(a, button)[data-tab='level']::before {
     content: '\f3bf';
   }
 
-  a[data-tab='levelLawful']::before {
+  :is(a, button)[data-tab='levelLawful']::before {
     content: '\f24e';
   }
 
-  a[data-tab='levelNeutral']::before {
+  :is(a, button)[data-tab='levelNeutral']::before {
     content: '\3d';
   }
 
-  a[data-tab='levelChaotic']::before {
+  :is(a, button)[data-tab='levelChaotic']::before {
     content: '\f7d4';
   }
 
-  a[data-tab='manifestation']::before {
+  :is(a, button)[data-tab='manifestation']::before {
     content: '\f890';
   }
 
-  a[data-tab='mercurial']::before {
+  :is(a, button)[data-tab='mercurial']::before {
     content: '\f72b';
   }
 
-  a[data-tab='notes']::before {
+  :is(a, button)[data-tab='notes']::before {
     content: '\f249';
   }
 
-  a[data-tab='skills']::before {
+  :is(a, button)[data-tab='skills']::before {
     content: '\f5dc';
   }
 
-  a[data-tab='clericSpells']::before,
-  a[data-tab='spells']::before,
-  a[data-tab='wizardSpells']::before,
-  a[data-tab='spell']::before {
+  :is(a, button)[data-tab='clericSpells']::before,
+  :is(a, button)[data-tab='spells']::before,
+  :is(a, button)[data-tab='wizardSpells']::before,
+  :is(a, button)[data-tab='spell']::before {
     content: '\f6b8';
   }
 
-  a[data-tab='warrior']::before {
+  :is(a, button)[data-tab='warrior']::before {
     content: '\f6eb';
   }
 
-  a[data-tab='weapon']::before,
-  a[data-tab='weapons']::before {
+  :is(a, button)[data-tab='weapon']::before,
+  :is(a, button)[data-tab='weapons']::before {
     content: '\f71d';
   }
 
-  a[data-tab='goods']::before {
+  :is(a, button)[data-tab='goods']::before {
     content: '\f290';
   }
 
-  a[data-tab='wizard']::before {
+  :is(a, button)[data-tab='wizard']::before {
     content: '\f6e8';
   }
 
-  a[data-tab='thief']::before {
+  :is(a, button)[data-tab='thief']::before {
     content: '\f504';
   }
 }

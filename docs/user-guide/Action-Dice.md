@@ -5,7 +5,7 @@ Config is where you will set Action Dice. You'll typically put a comma-separated
 ![Action Dice Config](images/action_dice_config.png)
 
 
-To roll with a different Action Die (e.g. 1d16), Command or Ctrl Click the die icon or attribute label on your sheet and you will get a roll dialog:
+To roll with a different Action Die (e.g. 1d16), Command or Ctrl Click the die icon or the **Roll** button beside an ability on your sheet and you will get a roll dialog:
 
 ![Action Dice Roll Dialog](images/action_dice_roll_dialog.png)
 

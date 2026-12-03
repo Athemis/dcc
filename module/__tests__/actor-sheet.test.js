@@ -486,6 +486,104 @@ test('_prepareTabs marks the initial equipment subtab active', () => {
 })
 
 /* -------------------------------------------- */
+/*  Player layout parts                         */
+/* -------------------------------------------- */
+
+const NPC_CHARACTER_TEMPLATE = 'systems/dcc/templates/actor-partial-npc-common.html'
+const NPC_EQUIPMENT_TEMPLATE = 'systems/dcc/templates/actor-partial-npc-equipment.html'
+const PC_CHARACTER_TEMPLATE = 'systems/dcc/templates/actor-partial-pc-common.html'
+const PC_EQUIPMENT_TEMPLATE = 'systems/dcc/templates/actor-partial-pc-equipment.html'
+
+function renderPartsFor (type) {
+  const actor = createActorWithItems(`actor-parts-${type}`, [])
+  actor.type = type
+  const sheet = createActorSheet(actor)
+  return { sheet, parts: sheet._configureRenderParts({}) }
+}
+
+test('a player without a class renders the shared player templates and scrolls them', () => {
+  const { sheet, parts } = renderPartsFor('Player')
+
+  expect(parts.character.template).toBe(PC_CHARACTER_TEMPLATE)
+  expect(parts.character.scrollable).toEqual([''])
+  expect(parts.equipment.template).toBe(PC_EQUIPMENT_TEMPLATE)
+  expect(parts.equipment.scrollable).toEqual([
+    '.equipment-subtab[data-tab="weapons"]',
+    '.equipment-subtab[data-tab="goods"]'
+  ])
+  expect(sheet._playerSheet).toBe(true)
+})
+
+test('an NPC keeps its templates and registered part descriptors', () => {
+  const { sheet, parts } = renderPartsFor('NPC')
+
+  expect(parts.character).toEqual({ id: 'character', template: NPC_CHARACTER_TEMPLATE, templates: [] })
+  expect(parts.equipment).toEqual({ id: 'equipment', template: NPC_EQUIPMENT_TEMPLATE, templates: [] })
+  expect(sheet._playerSheet).toBe(false)
+})
+
+test('a subclass template is left alone and keeps its own scroll containers', () => {
+  class CustomSheet extends DCCActorSheet {
+    static CLASS_PARTS = {
+      character: {
+        id: 'character',
+        template: 'systems/dcc/templates/actor-partial-custom.html',
+        scrollable: ['ol.custom']
+      }
+    }
+  }
+  const actor = createActorWithItems('actor-parts-custom', [])
+  actor.type = 'Player'
+  const sheet = new CustomSheet({ document: actor, dragDrop: [] })
+  const parts = sheet._configureRenderParts({})
+
+  expect(parts.character.template).toBe('systems/dcc/templates/actor-partial-custom.html')
+  expect(parts.character.scrollable).toEqual(['ol.custom'])
+  // The default equipment part still opts into the player layout, but a
+  // custom Character template keeps the sheet off the shared navigation.
+  expect(parts.equipment.template).toBe(PC_EQUIPMENT_TEMPLATE)
+  expect(sheet._playerSheet).toBe(false)
+})
+
+test('a subclass that shadows PARTS with its own template keeps it', () => {
+  class OwnPartsSheet extends DCCActorSheet {
+    static PARTS = {
+      ...DCCActorSheet.PARTS,
+      character: { id: 'character', template: 'systems/dcc/templates/actor-partial-own.html' }
+    }
+  }
+  const actor = createActorWithItems('actor-parts-own', [])
+  actor.type = 'Player'
+  const sheet = new OwnPartsSheet({ document: actor, dragDrop: [] })
+  const parts = sheet._configureRenderParts({})
+
+  expect(parts.character.template).toBe('systems/dcc/templates/actor-partial-own.html')
+  expect(parts.character.scrollable).toBeUndefined()
+  expect(sheet._playerSheet).toBe(false)
+})
+
+/* -------------------------------------------- */
+/*  Roll direction dispatch                     */
+/* -------------------------------------------- */
+
+test('the ability roll buttons pass their explicit roll direction to the actor', async () => {
+  const actor = createActorWithItems('actor-roll-direction', [])
+  actor.rollAbilityCheck = vi.fn()
+  const sheet = createActorSheet(actor)
+  const click = (dataset) => DCCActorSheet.DEFAULT_OPTIONS.actions.rollAbilityCheck.call(
+    sheet,
+    { ctrlKey: false, metaKey: false, shiftKey: false },
+    { dataset, parentElement: null }
+  )
+
+  await click({ ability: 'lck', rollUnder: 'true' })
+  await click({ ability: 'lck', rollUnder: 'false' })
+  await click({ ability: 'str' })
+
+  expect(actor.rollAbilityCheck.mock.calls.map(([, options]) => options.rollUnder)).toEqual([true, false, false])
+})
+
+/* -------------------------------------------- */
 /*  Quantity increment/decrement                */
 /* -------------------------------------------- */
 

@@ -1713,6 +1713,13 @@ global.foundry = {
             return super.render(options)
           }
 
+          // Part descriptors: clone the static PARTS like the real mixin
+          _configureRenderParts (options = {}) {
+            const parts = global.foundry.utils.deepClone(this.constructor.PARTS)
+            Object.values(parts).forEach(p => { p.templates ??= [] })
+            return parts
+          }
+
           // Template rendering - compiles and renders Handlebars templates
           async _renderHTML (context, options) {
             // In real Foundry: compiles templates from PARTS configuration

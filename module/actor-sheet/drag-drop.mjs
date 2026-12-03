@@ -85,8 +85,13 @@ export function buildDragStartData (actor, event) {
   switch (dragAction) {
     case 'ability': {
       const abilityId = findDataset(event.currentTarget, 'ability')
-      const labelFor = event.target.getAttribute('for') || ''
-      const rollUnder = (labelFor === 'system.abilities.lck.value') || classes.contains('luck-roll-under')
+      const labelFor = event.target.getAttribute?.('for') || ''
+      // Player-sheet buttons state the direction; the legacy label row derives
+      // it from the luck labels.
+      const marked = li.dataset.rollUnder
+      const rollUnder = marked !== undefined
+        ? marked === 'true'
+        : (labelFor === 'system.abilities.lck.value') || classes.contains('luck-roll-under')
       dragData = {
         type: 'Ability',
         actorId,
@@ -229,7 +234,9 @@ export function buildDragStartData (actor, event) {
             data: weapon,
             dccData: {
               weapon,
-              backstab: classes.contains('backstab-button')
+              // The marker sits on the drag source itself; an inner glyph of
+              // the legacy button is not the currentTarget.
+              backstab: li.classList.contains('backstab-button')
             }
           }
         )

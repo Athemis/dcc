@@ -27,6 +27,22 @@ const { ActorSheetV2 } = foundry.applications.sheets
 const { ApplicationTabsConfiguration } = foundry.applications.types
 
 /**
+ * The shared player layout: every Player sheet uses these templates, and the
+ * markup owning the scroll position is the tab section itself (character) or
+ * the equipment subtab sections (equipment).
+ */
+const PLAYER_PARTS = {
+  character: {
+    template: 'systems/dcc/templates/actor-partial-pc-common.html',
+    scrollable: ['']
+  },
+  equipment: {
+    template: 'systems/dcc/templates/actor-partial-pc-equipment.html',
+    scrollable: ['.equipment-subtab[data-tab="weapons"]', '.equipment-subtab[data-tab="goods"]']
+  }
+}
+
+/**
  * Extend the basic ActorSheet
  */
 class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
@@ -245,6 +261,7 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       items: this.options.document.items,
       ...prepareActionDiceContext(actor),
       notesHTML: await prepareNotes(actor),
+      playerSheet: this._playerSheet === true,
       parts: {},
       system: this.options.document.system,
       // With more than one tab group defined, ApplicationV2 no longer
@@ -320,6 +337,25 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       if (!part || !part.template) continue
       parts[key] = part
     }
+
+    // A Player without a class inherits the default NPC-flavored parts; opt
+    // those into the shared player templates and their scroll containers. A
+    // template a subclass or extension registered elsewhere (CLASS_PARTS, or
+    // shadowing PARTS) is left as-is.
+    const isPlayer = this.options.document?.type === 'Player'
+    for (const [key, { template, scrollable }] of Object.entries(PLAYER_PARTS)) {
+      const part = parts[key]
+      if (!part?.template) continue
+      const resolved = isPlayer && part.template === DCCActorSheet.PARTS[key]?.template ? template : part.template
+      if (resolved !== template) continue
+      parts[key] = {
+        ...part,
+        template: resolved,
+        scrollable: [...new Set([...(part.scrollable ?? []), ...scrollable])]
+      }
+    }
+    this._playerSheet = isPlayer &&
+      Object.keys(PLAYER_PARTS).every(key => parts[key]?.template === PLAYER_PARTS[key].template)
 
     return parts
   }
@@ -815,10 +851,15 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #rollAbilityCheck (event, target) {
     const options = DCCActorSheet.fillRollOptions(event)
 
-    const ability = target.parentElement.dataset.ability
+    const ability = DCCActorSheet.findDataset(target, 'ability')
 
-    // Luck checks are roll under unless the user explicitly clicks the modifier
-    const rollUnder = (ability === 'lck') && (target.htmlFor !== 'system.abilities.lck.mod')
+    // A player-sheet button states the roll direction; the legacy label row
+    // keeps its heuristic: luck checks are roll under unless the user
+    // explicitly clicks the modifier.
+    const marked = target.dataset.rollUnder
+    const rollUnder = marked !== undefined
+      ? marked === 'true'
+      : (ability === 'lck') && (target.htmlFor !== 'system.abilities.lck.mod')
 
     Object.assign(options, {
       rollUnder
@@ -890,7 +931,7 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #rollSavingThrow (event, target) {
     event.preventDefault() // Stops the Save Config from opening because clicking label elements focus their input
     const options = DCCActorSheet.fillRollOptions(event)
-    const save = target.parentElement.dataset.save
+    const save = DCCActorSheet.findDataset(target, 'save')
     await this.options.document.rollSavingThrow(save, options)
   }
 

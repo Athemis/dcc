@@ -1152,6 +1152,48 @@ test.describe('Action-dice combat tracker pips', () => {
     expect(result.staticChips[0].action).toBe('')
   })
 
+  // The chips are real buttons in the player sheet: keyboard Space toggles a
+  // die, aria-pressed carries the spent state, and Foundry's part re-render
+  // restores focus by the chip's stable id.
+  test('in-combat action-die chips toggle with Space and keep focus across the re-render', async ({ page }) => {
+    const state = await page.evaluate(async () => {
+      const keys = ['multipleActionDice', 'trackActionDiceInCombat']
+      const prev = Object.fromEntries(keys.map(k => [k, game.settings.get('dcc', k)]))
+      for (const k of keys) await game.settings.set('dcc', k, true)
+      const actor = await Actor.create({
+        name: 'Chip Keyboard Probe',
+        type: 'Player',
+        system: { config: { actionDice: '1d20,1d16' } }
+      })
+      const combat = await Combat.create({})
+      await combat.createEmbeddedDocuments('Combatant', [{ actorId: actor.id }])
+      await combat.startCombat()
+      await combat.activate()
+      await actor.sheet.render(true)
+      return { actorId: actor.id, combatId: combat.id, prev }
+    })
+
+    try {
+      const chip = page.locator('[data-application-part="character"] .action-dice-chips .action-die-chip').nth(1)
+      await expect(chip).toHaveCount(1)
+      await expect(chip).toHaveJSProperty('tagName', 'BUTTON')
+      await expect(chip).toHaveAttribute('aria-pressed', 'false')
+
+      await chip.focus()
+      await page.keyboard.press('Space')
+
+      await expect(chip).toHaveAttribute('aria-pressed', 'true')
+      await expect(chip).toHaveClass(/spent/)
+      await expect(chip).toBeFocused()
+    } finally {
+      await page.evaluate(async ({ actorId, combatId, prev }) => {
+        await game.combats.get(combatId)?.delete()
+        await game.actors.get(actorId)?.delete()
+        for (const [k, v] of Object.entries(prev)) await game.settings.set('dcc', k, v)
+      }, state)
+    }
+  })
+
   // Issue #834 §3: the roll-modifier dialog is a real action-die chooser —
   // slot-aware presets, and the spend follows the die the player picked
   // (reconciled post-roll) instead of burning the next-unspent slot.

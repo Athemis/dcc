@@ -3,134 +3,151 @@
   /* ----------------------------------------- */
 
 .dcc .character {
-  .character-grid {
+  /* Combat and saving throws share a row while the sheet is wide enough;
+     auto-fit drops them to one column, in source order, when it is not. */
+  .character-columns {
+    align-items: start;
     column-gap: 8px;
     display: grid;
-    grid-template-columns: 182px minmax(143px, auto) minmax(78px, auto) minmax(78px, auto);
-    /*
-     * Row sizing (issue #834): the name and combat-basics rows are capped at
-     * max-content — `auto` maxes would soak up any spare tab height (grid
-     * "stretch auto tracks"), and the combat-basics box would then spread
-     * its field rows apart to fill the stretch. Capped, the box hugs its
-     * content — growing only when the action-dice chips wrap to an extra
-     * line — and spare height settles at the bottom row instead.
-     */
-    grid-template-rows: minmax(46px, max-content) minmax(114px, max-content) repeat(5, 59px 9px) minmax(59px, auto);
-    /*
-     * min-height (not height): with a definite height the row maximums can
-     * never exceed the tab, so a combat-basics row whose action-dice chips
-     * wrap (a 10th-level warrior's three dice) would overflow onto the rows
-     * below instead of growing. Content-sized, the row grows, everything
-     * shifts down, and the tab scrolls.
-     */
-    height: auto;
-    min-height: 100%;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   }
 
-  .ability-scores {
-    display: grid;
-    grid-template-rows: repeat(5, 68px);
-    position: relative;
+  .character-combat,
+  .character-saves,
+  .character-abilities,
+  .character-details {
+    min-width: 0;
+  }
 
-    /*
-     * Ability Score Log button - floats just above the top-right corner of
-     * the column (the corner itself is filled by the first score box) rather
-     * than adding a grid row
-     */
-    .ability-log-button {
-      background: transparent;
+  .character-abilities,
+  .character-details {
+    margin-top: 10px;
+  }
+
+  .character-combat > .box-title,
+  .character-saves > .box-title,
+  .character-details > .box-title,
+  .section-heading {
+    border: var(--system-frame-border);
+  }
+
+  .section-heading {
+    align-items: center;
+    display: flex;
+    height: 19px;
+
+    > .box-title {
       border: 0;
-      cursor: pointer;
-      height: 20px;
-      line-height: 20px;
-      opacity: 0.65;
-      padding: 0;
-      position: absolute;
-      right: 0;
-      top: -16px;
-      width: 20px;
-      z-index: 2;
+      flex: 1 1 auto;
+    }
+  }
 
-      &:hover {
-        box-shadow: none;
-        opacity: 1;
-      }
+  /* Ability Score Log toggle, beside the Attributes heading */
+  .ability-log-button {
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    flex: 0 0 auto;
+    height: 19px;
+    opacity: 0.65;
+    padding: 0 4px;
 
-      i {
-        color: var(--system-primary-color);
-        font-size: 14px;
-      }
+    &:hover {
+      box-shadow: none;
+      opacity: 1;
     }
 
-    .ability-box {
-      align-items: center;
-      display: grid;
+    i {
+      color: var(--system-primary-color);
+      font-size: 12px;
+    }
+  }
+
+  /* Roll controls: the label text sits directly inside the button because
+     Foundry's action dispatch reads the event target. */
+  .roll-button {
+    background: transparent;
+    border: 1px solid var(--system-border-color);
+    border-radius: 3px;
+    color: inherit;
+    cursor: pointer;
+    flex: 0 0 auto;
+    font-family: var(--system-label-font), serif;
+    font-size: 12px;
+    line-height: 1.2;
+    padding: 1px 5px;
+
+    &:hover {
+      background: var(--system-input-background);
+      box-shadow: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--system-primary-color);
+      outline-offset: 1px;
+    }
+  }
+
+  .ability-rows {
+    border: var(--system-frame-border);
+    border-top: 0;
+  }
+
+  .ability-row {
+    align-items: center;
+    border-bottom: 1px solid var(--system-border-color);
+    column-gap: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    min-height: 32px;
+    padding: 3px 4px;
+
+    &:last-child {
+      border-bottom: 0;
+    }
+
+    .ability-name {
+      flex: 0 0 112px;
+      font-family: var(--system-label-font), serif;
       font-size: 14px;
-      grid-template-columns: 85px 37px 60px;
-      grid-template-rows: 19px 20px 20px;
-
-      input {
-        border-width: 0 0 1px 0;
-        font-size: 14px;
-        margin-right: 3px;
-      }
-
-      > label {
-        grid-column-end: span 2;
-      }
-
-      > label[for='system.abilities.sta.value'],
-      label[for='system.abilities.lck.value'] {
-        padding-top: 1.5px;
-      }
     }
 
-    .ability-score {
-      align-self: stretch;
-      border: 5px solid var(--system-border-color);
-      display: grid;
-      grid-row-end: span 3;
-      position: relative;
+    input {
+      border-width: 0 0 1px 0;
+      font-size: 14px;
+      text-align: center;
+      width: 40px;
+    }
+
+    .ability-value {
+      align-items: center;
+      display: flex;
+      gap: 3px;
 
       input {
-        align-self: center;
-        justify-self: center;
-        border: 0;
-        font-size: 30px;
-        height: 46px;
-        width: 47px;
+        font-size: 18px;
+        width: 46px;
       }
 
-      /*
-       * Effective score badge (#801): shown bottom-left when an otherMod
-       * Active Effect shifts the score away from the editable base value
-       */
+      /* Effective score badge (#801): the input keeps the editable base */
       .ability-effective-value {
-        position: absolute;
-        bottom: 1px;
-        left: 2px;
-        font-size: 11px;
-        font-weight: bold;
-        line-height: 1;
         color: var(--system-primary-color);
         cursor: help;
+        font-size: 11px;
+        font-weight: bold;
       }
 
       .ability-effects {
-        position: absolute;
-        top: 2px;
-        right: 2px;
         display: flex;
-        flex-direction: column;
         gap: 2px;
 
         .ability-effect-icon {
-          width: 16px;
-          height: 16px;
           border: 0;
           border-radius: 2px;
           cursor: help;
+          height: 16px;
           opacity: 0.8;
+          width: 16px;
 
           &:hover {
             opacity: 1;
@@ -138,7 +155,26 @@
         }
       }
     }
+
+    .ability-field {
+      align-items: center;
+      display: flex;
+      gap: 3px;
+
+      label {
+        font-size: 12px;
+        white-space: nowrap;
+      }
+    }
+
+    .ability-rolls {
+      display: flex;
+      gap: 4px;
+      margin-left: auto;
+    }
   }
+
+
 
   .ac-and-hp {
     display: grid;
@@ -205,73 +241,59 @@
   }
 
   .combat-basics {
-    align-items: center;
-    /*
-     * Content-sized, not stretched (issue #834): stretching to the grid row
-     * (whose height the AC/HP column also raises) padded the field rows and
-     * the space under the last row. min-height keeps the everyday two-die
-     * box at its usual height; a wrapped chip row grows it exactly one line.
-     */
-    align-self: start;
-    min-height: 114px;
     border: var(--system-frame-border);
     border-top: 0;
-    column-gap: 5px;
-    display: grid;
+    display: flex;
+    flex-direction: column;
     font-size: 13px;
-    grid-column-end: span 3;
-    grid-template-columns: minmax(102px, 1fr) minmax(60px, 1fr) minmax(79px, 1fr) minmax(55px, 1fr);
-    /*
-     * auto (not 1fr) maxes: under the content-sized box, equal fr rows would
-     * all inflate to the tallest row (the wrapped chip cell). auto rows hug
-     * their own content; the min-height slack still spreads evenly.
-     */
-    grid-template-rows: 19px repeat(4, minmax(20px, auto));
     margin: 0 0 8px 0;
-    padding-bottom: 4px;
+    padding: 2px 4px 4px;
+
+    .combat-row {
+      align-items: center;
+      border-bottom: 1px dotted var(--system-border-color);
+      display: flex;
+      gap: 6px;
+      min-height: 23px;
+
+      &:last-child {
+        border-bottom: 0;
+      }
+    }
 
     label {
+      flex: 1 1 auto;
+      min-width: 0;
       padding-left: 3px;
-      text-align: left;
       padding-top: 2px;
+      text-align: left;
     }
 
     input {
       background: var(--system-input-background);
+      border: 0;
+      flex: 0 0 54px;
       font-size: 14px;
       height: 17px;
-      vertical-align: middle;
-      margin-right: 8px;
-      border: 0;
-    }
-
-    select {
-      background: var(--system-input-background);
-      font-size: 14px;
-      height: 20px;
-      vertical-align: middle;
-      margin-right: 8px;
-      border: 0;
+      margin-right: 2px;
+      text-align: center;
     }
 
     /*
      * Action-dice chip row (multiple-action-dice feature). Replaces the
      * single action-die label + text box when the master setting is on and
-     * the actor has 2+ dice. The label and chips share the same two grid
-     * columns as the box they replace (Crit Die keeps its cells alongside);
-     * when the dice don't fit one line — a 10th-level warrior's
-     * `1d20+4, 1d20, 1d14` — only the chips
-     * cell WRAPS, the row grows, and the character-grid (min-height, not
-     * height) lets the whole box push the rows below it down (issue #834).
-     * Chip visuals live at the shared `.dcc` scope below.
-     * See docs/dev/MULTIPLE_ACTION_DICE_DESIGN.md.
+     * the actor has 2+ dice. The chips wrap; the row grows and the tab
+     * scrolls (issue #834). Chip visuals live at the shared `.dcc` scope
+     * below. See docs/dev/MULTIPLE_ACTION_DICE_DESIGN.md.
      */
     .action-dice-row {
-      grid-column: 1 / 3;
-      display: flex;
       align-items: center;
+      border-bottom: 1px dotted var(--system-border-color);
+      display: flex;
+      flex-wrap: wrap;
       gap: 4px;
       min-width: 0;
+      padding: 2px 0;
 
       label {
         flex: none;
@@ -279,64 +301,135 @@
     }
   }
 
-  .languages,
-  .lucky-roll {
+  /* Details block: identity fields, portrait + logo, then the free-text
+     background fields. */
+  .details-fields {
     border: var(--system-frame-border);
     border-top: 0;
+    column-gap: 12px;
     display: grid;
-    font-size: 12px;
-    grid-column: 2;
-    grid-column-end: span 3;
-    grid-template-rows: 19px 19px;
-    height: 59px;
+    font-size: 13px;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    padding: 4px;
+    row-gap: 2px;
     text-align: left;
 
-    label {
-      text-align: left;
-      padding-left: 3px;
+    .detail-field {
+      align-items: center;
+      display: flex;
+      gap: 4px;
+      min-width: 0;
+
+      label {
+        flex: 0 0 auto;
+        font-size: 13px;
+        margin-right: 3px;
+      }
+
+      input {
+        border-width: 0 0 1px 0;
+        flex: 1 1 auto;
+        font-size: 13px;
+        min-width: 0;
+      }
+
+      /* XP total, next-level threshold and the ready-to-level button (#970) */
+      .xp-field {
+        align-items: baseline;
+        display: flex;
+        flex: 1 1 auto;
+        gap: 3px;
+        min-width: 0;
+
+        input {
+          flex: 1 1 5ch;
+          min-width: 5ch;
+        }
+
+        .xp-next {
+          flex: 0 0 auto;
+          font-family: var(--system-data-font);
+          font-size: 14px;
+          white-space: nowrap;
+        }
+
+        .xp-level-up {
+          color: var(--system-accent-color);
+          flex: 0 0 auto;
+        }
+      }
     }
   }
 
-  .lucky-roll {
-    height: 79px;
+  .details-media {
+    align-items: center;
+    border: var(--system-frame-border);
+    border-top: 0;
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    padding: 4px;
+
+    .portrait img {
+      border: 0;
+      object-fit: contain;
+    }
+
+    .sheet-logo {
+      border: 0;
+      opacity: 0.35;
+    }
   }
 
-  .languages textarea {
-    background: none;
-    border: 0;
-    font-family: var(--system-data-font), serif;
-    font-size: 12px;
-    grid-row: 2;
-    height: 17px;
-    min-height: 38px;
-  }
+  .details-text {
+    border: var(--system-frame-border);
+    border-top: 0;
+    column-gap: 8px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    padding: 4px;
 
-  .lucky-roll textarea {
-    background: none;
-    border: 0;
-    font-family: var(--system-data-font), serif;
-    font-size: 12px;
-    grid-row: 2;
-    height: 17px;
-    min-height: 58px;
-    overflow: hidden;
-    padding: 2px 5px 2px 5px;
-    resize: none;
-    text-align: left;
+    .languages,
+    .lucky-roll {
+      display: grid;
+      font-size: 12px;
+      grid-template-rows: 19px auto;
+      min-width: 0;
+      text-align: left;
 
-    &:focus {
-      box-shadow: none;
+      label {
+        padding-left: 3px;
+        text-align: left;
+      }
+    }
+
+    textarea {
+      background: none;
+      border: 0;
+      font-family: var(--system-data-font), serif;
+      font-size: 12px;
+      grid-row: 2;
+      height: 17px;
+      min-height: 38px;
+      resize: none;
+    }
+
+    .lucky-roll textarea {
+      min-height: 58px;
+      overflow: hidden;
+      padding: 2px 5px 2px 5px;
+      text-align: left;
+
+      &:focus {
+        box-shadow: none;
+      }
     }
   }
 
   .melee-missile-attack-damage {
-    align-items: center;
     display: grid;
-    grid-column: 3;
-    grid-column-end: span 2;
-    grid-row: 3;
-    grid-template-columns: subgrid;
-    grid-template-rows: 69px 69px;
+    gap: 4px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 
     .box-border {
       position: relative;
@@ -346,13 +439,16 @@
       border: 0;
       font-size: 14px;
       height: 15px;
-      margin: 4px 8px 4px 8px;
+      margin: 2px 6px 3px 6px;
+      width: calc(100% - 12px);
     }
 
     label {
+      display: block;
       font-size: 12px;
-      padding-bottom: 2px;
       height: 32px;
+      line-height: 1.2;
+      padding-bottom: 2px;
       padding-top: 1px;
     }
 
@@ -379,54 +475,9 @@
     }
   }
 
-  .name-and-level {
-    column-gap: 12px;
-    display: grid;
-    grid-column-end: span 4;
-    grid-template-rows: minmax(20px, auto) minmax(20px, auto);
-    /* The middle column holds "XP / next-level threshold" and the level-up button (#970) */
-    grid-template-columns: 130px minmax(168px, auto) minmax(160px, 1fr);
-    text-align: left;
-
-    label {
-      font-size: 13px;
-      margin-right: 3px;
-    }
-
-    /* XP total, next-level threshold and the ready-to-level button (#970) */
-    .xp-field {
-      align-items: baseline;
-      display: flex;
-      gap: 3px;
-
-      input {
-        flex: 1 1 5ch;
-        min-width: 5ch;
-      }
-
-      .xp-next {
-        flex: 0 0 auto;
-        font-family: var(--system-data-font);
-        font-size: 14px;
-        white-space: nowrap;
-      }
-
-      .xp-level-up {
-        color: var(--system-accent-color);
-        flex: 0 0 auto;
-      }
-    }
-  }
-
   .portrait {
-    border: var(--system-frame-border);
-    border-top: 0;
+    border: 0;
     display: grid;
-    grid-row: 7;
-    grid-column: 3;
-    grid-column-end: span 2;
-    grid-row-end: span 3;
-    grid-template-rows: 19px auto;
     font-size: 14px;
 
     img {
@@ -443,32 +494,28 @@
     }
   }
 
-  .row-separator {
-    border-bottom: 2px dotted var(--system-secondary-color);
-    margin-bottom: 3px;
-  }
-
   .saving-throws {
-    border: 0;
-    display: grid;
-    grid-column: 2;
-    grid-row: 5;
-    grid-row-end: span 3;
-    grid-template-rows: repeat(3, 68px);
-    margin: 0;
-    padding: 0;
+    border: var(--system-frame-border);
+    border-top: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 2px 4px 4px;
   }
 
   .saving-throw-box {
     align-items: center;
-    background: var(--system-frame-background);
-    column-gap: 7px;
-    display: grid;
-    grid-template-columns: 54px 55px;
-    height: 59px;
+    border-bottom: 1px dotted var(--system-border-color);
+    column-gap: 6px;
+    display: flex;
+    min-height: 42px;
     text-align: left;
 
+    &:last-child {
+      border-bottom: 0;
+    }
+
     .save-value {
+      flex: 0 0 auto;
       position: relative;
 
       input {
@@ -476,15 +523,15 @@
         background: var(--system-background);
         border-radius: 100px;
         font-size: 18px;
-        height: 50px;
-        margin-left: 5px;
-        width: 50px;
+        height: 34px;
+        text-align: center;
+        width: 40px;
       }
 
       .save-effects {
         position: absolute;
-        top: 2px;
-        right: 2px;
+        right: -4px;
+        top: -2px;
         display: flex;
         flex-direction: column;
         gap: 2px;
@@ -505,9 +552,11 @@
     }
 
     label {
+      color: inherit;
+      flex: 1 1 auto;
       font-size: 14px;
       letter-spacing: 1px;
-      color: var(--system-frame-title-color);
+      min-width: 0;
     }
   }
 }
@@ -515,9 +564,9 @@
 /*
  * Action-dice chips — shared by the PC and NPC sheets (the PC sheet wraps
  * them in `.action-dice-row`; the NPC sheet places label + chips as grid
- * cells directly). The chips WRAP within their cell — the surrounding grids
- * grow to hold the extra lines — and the in-combat state styling mirrors
- * the tracker pips.
+ * cells directly) and by the player status strip. The chips WRAP within
+ * their cell — the surrounding grids grow to hold the extra lines — and the
+ * in-combat state styling mirrors the tracker pips.
  */
 .dcc .action-dice-chips {
   display: flex;
@@ -530,41 +579,43 @@
    * content since the box became content-sized (issue #834).
    */
   padding: 3px 0;
+}
 
-  .action-die-chip {
-    align-items: center;
-    background: var(--system-input-background);
-    border: 1px solid var(--system-border-color);
-    border-radius: 8px;
-    display: inline-flex;
-    font-size: 12px;
-    gap: 2px;
-    line-height: 1;
-    padding: 2px 6px;
-    white-space: nowrap;
+/* Kept outside `.action-dice-chips`: the status strip lists the dice
+   directly and needs the same look and state styling. */
+.dcc .action-die-chip {
+  align-items: center;
+  background: var(--system-input-background);
+  border: 1px solid var(--system-border-color);
+  border-radius: 8px;
+  display: inline-flex;
+  font-size: 12px;
+  gap: 2px;
+  line-height: 1;
+  padding: 2px 6px;
+  white-space: nowrap;
 
-    &.restricted {
-      font-style: italic;
-    }
+  &.restricted {
+    font-style: italic;
+  }
 
-    /*
-     * Live combat state (issue #834 §2): a spent chip greys out, mirroring
-     * the tracker pips, and for the GM/owner the chip is clickable to
-     * toggle by hand. No extra glyph — a chip is exactly the same width in
-     * and out of combat, so the wrap never changes.
-     */
-    &.interactive {
-      cursor: pointer;
-    }
+  /*
+   * Live combat state (issue #834 §2): a spent chip greys out, mirroring
+   * the tracker pips, and for the GM/owner the chip is clickable to
+   * toggle by hand. No extra glyph — a chip is exactly the same width in
+   * and out of combat, so the wrap never changes.
+   */
+  &.interactive {
+    cursor: pointer;
+  }
 
-    &.spent {
-      opacity: 0.45;
-    }
+  &.spent {
+    opacity: 0.45;
+  }
 
-    .action-die-mark {
-      font-size: 11px;
-      opacity: 0.8;
-    }
+  .action-die-mark {
+    font-size: 11px;
+    opacity: 0.8;
   }
 }
 

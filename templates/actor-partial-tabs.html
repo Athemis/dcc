@@ -1,16 +1,55 @@
-{{!-- Sheet Tab Navigation --}}
-<nav class="sheet-tabs tabs responsive-tabs">
-  <div class="tabs-container">
+{{!-- Sheet Header: player status + tab navigation --}}
+<div class="sheet-navigation">
+  {{#if playerSheet}}
+  {{!-- Read-only status of the values players check most often. --}}
+  <div class="sheet-status">
+    <span class="status-item status-hp" role="group"
+          aria-label="{{localize 'DCC.HitPoints'}} {{system.attributes.hp.value}} / {{system.attributes.hp.max}}">
+      <i class="fas fa-heart" aria-hidden="true"></i>
+      <span class="status-label">{{localize "DCC.HitPointsShort"}}</span>
+      <span class="status-value">{{system.attributes.hp.value}} / {{system.attributes.hp.max}}</span>
+    </span>
+    <span class="status-item status-ac" role="group"
+          aria-label="{{localize 'DCC.ArmorClassShort'}} {{system.attributes.ac.value}}">
+      <i class="fas fa-shield" aria-hidden="true"></i>
+      <span class="status-label">{{localize "DCC.ArmorClassShort"}}</span>
+      <span class="status-value">{{system.attributes.ac.value}}</span>
+    </span>
+    <span class="status-item status-action-dice" role="group" aria-label="{{localize 'DCC.ActionDice'}}">
+      <i class="fas fa-dice-d20" aria-hidden="true"></i>
+      {{#if showActionDiceChips}}
+        {{#each actionDiceChips as |die|}}
+          <span class="action-die-chip {{die.cssClass}}">{{die.label}}</span>
+        {{/each}}
+      {{else}}
+        <span class="status-value">{{system.attributes.actionDice.value}}</span>
+      {{/if}}
+    </span>
+  </div>
+  {{!-- Buttons: Foundry's tab action reads the event target, so the label text
+        must sit directly inside the button and icons come from CSS. --}}
+  <nav class="sheet-tabs tabs player-tabs">
     {{#each tabs as |tab|}}
-      <a class="{{tab.cssClass}}" data-action="tab" data-group="{{tab.group}}" data-tab="{{tab.id}}" data-tooltip="{{localize tab.tooltip}}">{{localize tab.label}}</a>
+      <button type="button" class="{{tab.cssClass}}" data-action="tab" data-group="{{tab.group}}"
+              data-tab="{{tab.id}}" aria-pressed="{{tab.active}}"
+              {{#if tab.tooltip}}data-tooltip="{{localize tab.tooltip}}"{{/if}}>{{localize tab.label}}</button>
     {{/each}}
-  </div>
-  <div class="tabs-overflow">
-    <button type="button" class="tabs-overflow-button" data-tooltip="{{localize 'DCC.MoreTabs'}}">
-      <i class="fas fa-ellipsis-h"></i>
-    </button>
-    <div class="tabs-overflow-menu">
-      {{!-- Overflow tabs will be populated by JavaScript --}}
+  </nav>
+  {{else}}
+  <nav class="sheet-tabs tabs responsive-tabs">
+    <div class="tabs-container">
+      {{#each tabs as |tab|}}
+        <a class="{{tab.cssClass}}" data-action="tab" data-group="{{tab.group}}" data-tab="{{tab.id}}" data-tooltip="{{localize tab.tooltip}}">{{localize tab.label}}</a>
+      {{/each}}
     </div>
-  </div>
-</nav>
+    <div class="tabs-overflow">
+      <button type="button" class="tabs-overflow-button" data-tooltip="{{localize 'DCC.MoreTabs'}}">
+        <i class="fas fa-ellipsis-h"></i>
+      </button>
+      <div class="tabs-overflow-menu">
+        {{!-- Overflow tabs will be populated by JavaScript --}}
+      </div>
+    </div>
+  </nav>
+  {{/if}}
+</div>

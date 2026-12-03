@@ -20,8 +20,11 @@ function el (dataset = {}, parent = null) {
 }
 
 /** Build a fake dragstart event. */
-function makeEvent ({ dataset = {}, classes = [], forAttr = null } = {}) {
+function makeEvent ({ dataset = {}, classes = [], forAttr = null, currentTargetClasses = null } = {}) {
   const currentTarget = el(dataset)
+  if (currentTargetClasses) {
+    currentTarget.classList = { contains: (c) => currentTargetClasses.includes(c) }
+  }
   return {
     currentTarget,
     target: {
@@ -126,6 +129,18 @@ describe('buildDragStartData', () => {
       const data = buildDragStartData(makeActor(), event)
       expect(data.data.rollUnder).toBe(true)
     })
+
+    // The player sheet's buttons state the direction explicitly, including an
+    // explicit "no" that must not fall back to the luck heuristic.
+    test('an explicit marker decides over the luck heuristic', () => {
+      const under = makeEvent({ dataset: { drag: 'true', dragAction: 'ability', ability: 'lck', rollUnder: 'true' } })
+      const over = makeEvent({
+        dataset: { drag: 'true', dragAction: 'ability', ability: 'lck', rollUnder: 'false' },
+        forAttr: 'system.abilities.lck.value'
+      })
+      expect(buildDragStartData(makeActor(), under).data.rollUnder).toBe(true)
+      expect(buildDragStartData(makeActor(), over).data.rollUnder).toBe(false)
+    })
   })
 
   test('initiative', () => {
@@ -220,7 +235,10 @@ describe('buildDragStartData', () => {
       const actor = makeActor()
       const weapon = { name: 'Dagger', toDragData: vi.fn(() => ({ type: 'Item', uuid: 'Item.weapon-1' })) }
       actor.items.set('weapon-1', weapon)
-      const event = makeEvent({ dataset: { drag: 'true', dragAction: 'weapon', itemId: 'weapon-1' }, classes: ['backstab-button'] })
+      const event = makeEvent({
+        dataset: { drag: 'true', dragAction: 'weapon', itemId: 'weapon-1' },
+        currentTargetClasses: ['backstab-button']
+      })
       const data = buildDragStartData(actor, event)
       expect(weapon.toDragData).toHaveBeenCalled()
       expect(data).toMatchObject({
@@ -236,6 +254,26 @@ describe('buildDragStartData', () => {
     test('returns null when the weapon is missing', () => {
       const event = makeEvent({ dataset: { drag: 'true', dragAction: 'weapon', itemId: 'gone' } })
       expect(buildDragStartData(makeActor(), event)).toBeNull()
+    })
+
+    // The backstab marker sits on the drag source; an inner glyph of the
+    // legacy button (or the old probe's target classes) must not be the only
+    // source of truth.
+    test('reads the backstab marker from the drag source itself', () => {
+      const actor = makeActor()
+      const weapon = { name: 'Dagger', toDragData: () => ({ type: 'Item', uuid: 'Item.weapon-2' }) }
+      actor.items.set('weapon-2', weapon)
+      const fromSource = makeEvent({
+        dataset: { drag: 'true', dragAction: 'weapon', itemId: 'weapon-2' },
+        currentTargetClasses: ['backstab-button']
+      })
+      const fromTargetOnly = makeEvent({
+        dataset: { drag: 'true', dragAction: 'weapon', itemId: 'weapon-2' },
+        classes: ['backstab-button'],
+        currentTargetClasses: []
+      })
+      expect(buildDragStartData(actor, fromSource).dccData.backstab).toBe(true)
+      expect(buildDragStartData(actor, fromTargetOnly).dccData.backstab).toBe(false)
     })
   })
 
