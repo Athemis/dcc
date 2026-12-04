@@ -86,6 +86,8 @@ export const TEMPLATE_PATHS = Object.freeze([
   'systems/dcc/templates/actor-partial-npc-common.html',
   'systems/dcc/templates/actor-partial-pc-equipment.html',
   'systems/dcc/templates/actor-partial-npc-equipment.html',
+  'systems/dcc/templates/actor-partial-legacy-pc-common.html',
+  'systems/dcc/templates/actor-partial-legacy-pc-equipment.html',
   'systems/dcc/templates/actor-partial-equipment-armor.html',
   'systems/dcc/templates/actor-partial-equipment-ammunition.html',
   'systems/dcc/templates/actor-partial-equipment-goods.html',

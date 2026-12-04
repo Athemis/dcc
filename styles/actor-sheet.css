@@ -2,14 +2,526 @@
 /*  Actor Sheet
   /* ----------------------------------------- */
 
-.dcc .character {
+/* Preserve the original grid on the generic NPC sheet. */
+.dcc .character:not(.player-character) {
+  .character-grid {
+    column-gap: 8px;
+    display: grid;
+    grid-template-columns: 182px minmax(143px, auto) minmax(78px, auto) minmax(78px, auto);
+    /*
+     * Row sizing (issue #834): the name and combat-basics rows are capped at
+     * max-content — `auto` maxes would soak up any spare tab height (grid
+     * "stretch auto tracks"), and the combat-basics box would then spread
+     * its field rows apart to fill the stretch. Capped, the box hugs its
+     * content — growing only when the action-dice chips wrap to an extra
+     * line — and spare height settles at the bottom row instead.
+     */
+    grid-template-rows: minmax(46px, max-content) minmax(114px, max-content) repeat(5, 59px 9px) minmax(59px, auto);
+    /*
+     * min-height (not height): with a definite height the row maximums can
+     * never exceed the tab, so a combat-basics row whose action-dice chips
+     * wrap (a 10th-level warrior's three dice) would overflow onto the rows
+     * below instead of growing. Content-sized, the row grows, everything
+     * shifts down, and the tab scrolls.
+     */
+    height: auto;
+    min-height: 100%;
+  }
+
+  .ability-scores {
+    display: grid;
+    grid-template-rows: repeat(5, 68px);
+    position: relative;
+
+    /*
+     * Ability Score Log button - floats just above the top-right corner of
+     * the column (the corner itself is filled by the first score box) rather
+     * than adding a grid row
+     */
+    .ability-log-button {
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+      height: 20px;
+      line-height: 20px;
+      opacity: 0.65;
+      padding: 0;
+      position: absolute;
+      right: 0;
+      top: -16px;
+      width: 20px;
+      z-index: 2;
+
+      &:hover {
+        box-shadow: none;
+        opacity: 1;
+      }
+
+      i {
+        color: var(--system-primary-color);
+        font-size: 14px;
+      }
+    }
+
+    .ability-box {
+      align-items: center;
+      display: grid;
+      font-size: 14px;
+      grid-template-columns: 85px 37px 60px;
+      grid-template-rows: 19px 20px 20px;
+
+      input {
+        border-width: 0 0 1px 0;
+        font-size: 14px;
+        margin-right: 3px;
+      }
+
+      > label {
+        grid-column-end: span 2;
+      }
+
+      > label[for='system.abilities.sta.value'],
+      label[for='system.abilities.lck.value'] {
+        padding-top: 1.5px;
+      }
+    }
+
+    .ability-score {
+      align-self: stretch;
+      border: 5px solid var(--system-border-color);
+      display: grid;
+      grid-row-end: span 3;
+      position: relative;
+
+      input {
+        align-self: center;
+        justify-self: center;
+        border: 0;
+        font-size: 30px;
+        height: 46px;
+        width: 47px;
+      }
+
+      /*
+       * Effective score badge (#801): shown bottom-left when an otherMod
+       * Active Effect shifts the score away from the editable base value
+       */
+      .ability-effective-value {
+        position: absolute;
+        bottom: 1px;
+        left: 2px;
+        font-size: 11px;
+        font-weight: bold;
+        line-height: 1;
+        color: var(--system-primary-color);
+        cursor: help;
+      }
+
+      .ability-effects {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+
+        .ability-effect-icon {
+          width: 16px;
+          height: 16px;
+          border: 0;
+          border-radius: 2px;
+          cursor: help;
+          opacity: 0.8;
+
+          &:hover {
+            opacity: 1;
+          }
+        }
+      }
+    }
+  }
+
+  .ac-and-hp {
+    display: grid;
+    grid-template-rows: 65px 19px 20px;
+    position: relative;
+    text-align: center;
+
+    input {
+      align-self: center;
+      border: 0;
+      font-size: 24px;
+      height: 28px;
+      justify-self: center;
+      margin-bottom: 5px;
+      width: 37px;
+
+      /*
+       * Shrink the font for multi-digit AC/HP so the value stays inside the
+       * 37px box (three digits overflow at the base size).
+       */
+      &[data-len='3'] {
+        font-size: 20px;
+      }
+
+      &[data-len='4'] {
+        font-size: 15px;
+      }
+
+      &[data-len='5'] {
+        font-size: 12px;
+      }
+    }
+
+    .ac-effects,
+    .hp-effects {
+      position: absolute;
+      top: 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 10;
+    }
+
+    .ac-effects {
+      left: 2px;
+    }
+
+    .hp-effects {
+      right: 2px;
+    }
+
+    .attribute-effect-icon {
+      width: 16px;
+      height: 16px;
+      border: 0;
+      border-radius: 2px;
+      cursor: help;
+      opacity: 0.8;
+
+      &:hover {
+        opacity: 1;
+      }
+    }
+  }
+
+  .combat-basics {
+    align-items: center;
+    /*
+     * Content-sized, not stretched (issue #834): stretching to the grid row
+     * (whose height the AC/HP column also raises) padded the field rows and
+     * the space under the last row. min-height keeps the everyday two-die
+     * box at its usual height; a wrapped chip row grows it exactly one line.
+     */
+    align-self: start;
+    min-height: 114px;
+    border: var(--system-frame-border);
+    border-top: 0;
+    column-gap: 5px;
+    display: grid;
+    font-size: 13px;
+    grid-column-end: span 3;
+    grid-template-columns: minmax(102px, 1fr) minmax(60px, 1fr) minmax(79px, 1fr) minmax(55px, 1fr);
+    /*
+     * auto (not 1fr) maxes: under the content-sized box, equal fr rows would
+     * all inflate to the tallest row (the wrapped chip cell). auto rows hug
+     * their own content; the min-height slack still spreads evenly.
+     */
+    grid-template-rows: 19px repeat(4, minmax(20px, auto));
+    margin: 0 0 8px 0;
+    padding-bottom: 4px;
+
+    label {
+      padding-left: 3px;
+      text-align: left;
+      padding-top: 2px;
+    }
+
+    input {
+      background: var(--system-input-background);
+      font-size: 14px;
+      height: 17px;
+      vertical-align: middle;
+      margin-right: 8px;
+      border: 0;
+    }
+
+    select {
+      background: var(--system-input-background);
+      font-size: 14px;
+      height: 20px;
+      vertical-align: middle;
+      margin-right: 8px;
+      border: 0;
+    }
+
+    /*
+     * Action-dice chip row (multiple-action-dice feature). Replaces the
+     * single action-die label + text box when the master setting is on and
+     * the actor has 2+ dice. The label and chips share the same two grid
+     * columns as the box they replace (Crit Die keeps its cells alongside);
+     * when the dice don't fit one line — a 10th-level warrior's
+     * `1d20+4, 1d20, 1d14` — only the chips
+     * cell WRAPS, the row grows, and the character-grid (min-height, not
+     * height) lets the whole box push the rows below it down (issue #834).
+     * Chip visuals live at the shared `.dcc` scope below.
+     * See docs/dev/MULTIPLE_ACTION_DICE_DESIGN.md.
+     */
+    .action-dice-row {
+      grid-column: 1 / 3;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+
+      label {
+        flex: none;
+      }
+    }
+  }
+
+  .languages,
+  .lucky-roll {
+    border: var(--system-frame-border);
+    border-top: 0;
+    display: grid;
+    font-size: 12px;
+    grid-column: 2;
+    grid-column-end: span 3;
+    grid-template-rows: 19px 19px;
+    height: 59px;
+    text-align: left;
+
+    label {
+      text-align: left;
+      padding-left: 3px;
+    }
+  }
+
+  .lucky-roll {
+    height: 79px;
+  }
+
+  .languages textarea {
+    background: none;
+    border: 0;
+    font-family: var(--system-data-font), serif;
+    font-size: 12px;
+    grid-row: 2;
+    height: 17px;
+    min-height: 38px;
+  }
+
+  .lucky-roll textarea {
+    background: none;
+    border: 0;
+    font-family: var(--system-data-font), serif;
+    font-size: 12px;
+    grid-row: 2;
+    height: 17px;
+    min-height: 58px;
+    overflow: hidden;
+    padding: 2px 5px 2px 5px;
+    resize: none;
+    text-align: left;
+
+    &:focus {
+      box-shadow: none;
+    }
+  }
+
+  .melee-missile-attack-damage {
+    align-items: center;
+    display: grid;
+    grid-column: 3;
+    grid-column-end: span 2;
+    grid-row: 3;
+    grid-template-columns: subgrid;
+    grid-template-rows: 69px 69px;
+
+    .box-border {
+      position: relative;
+    }
+
+    input {
+      border: 0;
+      font-size: 14px;
+      height: 15px;
+      margin: 4px 8px 4px 8px;
+    }
+
+    label {
+      font-size: 12px;
+      padding-bottom: 2px;
+      height: 32px;
+      padding-top: 1px;
+    }
+
+    .attack-bonus-effects {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+
+      .attack-bonus-effect-icon {
+        width: 14px;
+        height: 14px;
+        border: 0;
+        border-radius: 2px;
+        cursor: help;
+        opacity: 0.8;
+
+        &:hover {
+          opacity: 1;
+        }
+      }
+    }
+  }
+
+  .name-and-level {
+    column-gap: 12px;
+    display: grid;
+    grid-column-end: span 4;
+    grid-template-rows: minmax(20px, auto) minmax(20px, auto);
+    /* The middle column holds "XP / next-level threshold" and the level-up button (#970) */
+    grid-template-columns: 130px minmax(168px, auto) minmax(160px, 1fr);
+    text-align: left;
+
+    label {
+      font-size: 13px;
+      margin-right: 3px;
+    }
+
+    /* XP total, next-level threshold and the ready-to-level button (#970) */
+    .xp-field {
+      align-items: baseline;
+      display: flex;
+      gap: 3px;
+
+      input {
+        flex: 1 1 5ch;
+        min-width: 5ch;
+      }
+
+      .xp-next {
+        flex: 0 0 auto;
+        font-family: var(--system-data-font);
+        font-size: 14px;
+        white-space: nowrap;
+      }
+
+      .xp-level-up {
+        color: var(--system-accent-color);
+        flex: 0 0 auto;
+      }
+    }
+  }
+
+  .portrait {
+    border: var(--system-frame-border);
+    border-top: 0;
+    display: grid;
+    grid-row: 7;
+    grid-column: 3;
+    grid-column-end: span 2;
+    grid-row-end: span 3;
+    grid-template-rows: 19px auto;
+    font-size: 14px;
+
+    img {
+      border: 0;
+      justify-self: center;
+      align-self: center;
+
+      /*
+       * The img carries fixed height/width="100px" attributes, so a
+       * non-square portrait was stretched to fill the square. Letterbox it
+       * within the box instead (mirrors the NPC portrait treatment).
+       */
+      object-fit: contain;
+    }
+  }
+
+  .row-separator {
+    border-bottom: 2px dotted var(--system-secondary-color);
+    margin-bottom: 3px;
+  }
+
+  .saving-throws {
+    border: 0;
+    display: grid;
+    grid-column: 2;
+    grid-row: 5;
+    grid-row-end: span 3;
+    grid-template-rows: repeat(3, 68px);
+    margin: 0;
+    padding: 0;
+  }
+
+  .saving-throw-box {
+    align-items: center;
+    background: var(--system-frame-background);
+    column-gap: 7px;
+    display: grid;
+    grid-template-columns: 54px 55px;
+    height: 59px;
+    text-align: left;
+
+    .save-value {
+      position: relative;
+
+      input {
+        align-self: center;
+        background: var(--system-background);
+        border-radius: 100px;
+        font-size: 18px;
+        height: 50px;
+        margin-left: 5px;
+        width: 50px;
+      }
+
+      .save-effects {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+
+        .save-effect-icon {
+          width: 14px;
+          height: 14px;
+          border: 0;
+          border-radius: 2px;
+          cursor: help;
+          opacity: 0.8;
+
+          &:hover {
+            opacity: 1;
+          }
+        }
+      }
+    }
+
+    label {
+      font-size: 14px;
+      letter-spacing: 1px;
+      color: var(--system-frame-title-color);
+    }
+  }
+}
+
+.dcc .player-character {
   /* Combat and saving throws share a row while the sheet is wide enough;
      auto-fit drops them to one column, in source order, when it is not. */
   .character-columns {
     align-items: start;
     column-gap: 8px;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    row-gap: 8px;
   }
 
   .character-combat,
@@ -24,6 +536,15 @@
     margin-top: 10px;
   }
 
+  .character-abilities {
+    container-type: inline-size;
+  }
+
+  @container (width < 480px) {
+    .ability-row .ability-name { flex-basis: 92px; }
+    .ability-row .ability-field input { width: 32px; }
+  }
+
   .character-combat > .box-title,
   .character-saves > .box-title,
   .character-details > .box-title,
@@ -34,32 +555,33 @@
   .section-heading {
     align-items: center;
     display: flex;
-    height: 19px;
+    background: var(--system-frame-background);
+    min-height: 22px;
 
     > .box-title {
+      background: none;
       border: 0;
       flex: 1 1 auto;
+      padding-inline-start: 6px;
+      text-align: left;
     }
   }
 
   /* Ability Score Log toggle, beside the Attributes heading */
   .ability-log-button {
     background: transparent;
-    border: 0;
+    border: 1px solid currentcolor;
+    color: var(--system-frame-title-color);
     cursor: pointer;
-    flex: 0 0 auto;
-    height: 19px;
-    opacity: 0.65;
-    padding: 0 4px;
+    font: 12px var(--system-label-font), serif;
+    margin: 2px;
+    min-height: unset;
+    padding: 1px 5px;
 
-    &:hover {
-      box-shadow: none;
-      opacity: 1;
-    }
-
-    i {
-      color: var(--system-primary-color);
-      font-size: 12px;
+    &::before {
+      content: '\f1da';
+      font-family: var(--system-icon-font), serif;
+      margin-inline-end: 4px;
     }
   }
 
@@ -176,67 +698,30 @@
 
 
 
-  .ac-and-hp {
-    display: grid;
-    grid-template-rows: 65px 19px 20px;
-    position: relative;
-    text-align: center;
+  .combat-vitals,
+  .vital-fields {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
 
-    input {
-      align-self: center;
-      border: 0;
-      font-size: 24px;
-      height: 28px;
-      justify-self: center;
-      margin-bottom: 5px;
-      width: 37px;
+  .combat-vitals {
+    border-bottom: 1px solid var(--system-border-subtle-color);
+    column-gap: 12px;
+    justify-content: space-between;
+    min-height: 27px;
 
-      /*
-       * Shrink the font for multi-digit AC/HP so the value stays inside the
-       * 37px box (three digits overflow at the base size).
-       */
-      &[data-len='3'] {
-        font-size: 20px;
-      }
-
-      &[data-len='4'] {
-        font-size: 15px;
-      }
-
-      &[data-len='5'] {
-        font-size: 12px;
-      }
-    }
-
-    .ac-effects,
-    .hp-effects {
-      position: absolute;
-      top: 2px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      z-index: 10;
-    }
-
-    .ac-effects {
-      left: 2px;
-    }
-
-    .hp-effects {
-      right: 2px;
+    .vital-fields input {
+      flex: 0 0 4ch;
+      width: 4ch;
     }
 
     .attribute-effect-icon {
-      width: 16px;
-      height: 16px;
       border: 0;
-      border-radius: 2px;
       cursor: help;
-      opacity: 0.8;
-
-      &:hover {
-        opacity: 1;
-      }
+      height: 14px;
+      width: 14px;
     }
   }
 
@@ -246,15 +731,15 @@
     display: flex;
     flex-direction: column;
     font-size: 13px;
-    margin: 0 0 8px 0;
-    padding: 2px 4px 4px;
+    padding: 2px 6px 4px;
 
     .combat-row {
       align-items: center;
       border-bottom: 1px dotted var(--system-border-color);
-      display: flex;
-      gap: 6px;
-      min-height: 23px;
+      display: grid;
+      gap: 4px;
+      grid-template-columns: minmax(0, 1fr) 54px minmax(38px, auto);
+      min-height: 24px;
 
       &:last-child {
         border-bottom: 0;
@@ -272,10 +757,10 @@
     input {
       background: var(--system-input-background);
       border: 0;
-      flex: 0 0 54px;
       font-size: 14px;
-      height: 17px;
-      margin-right: 2px;
+      height: 18px;
+      min-width: 0;
+      width: 54px;
       text-align: center;
     }
 
@@ -370,11 +855,6 @@
     justify-content: center;
     padding: 4px;
 
-    .portrait img {
-      border: 0;
-      object-fit: contain;
-    }
-
     .sheet-logo {
       border: 0;
       opacity: 0.35;
@@ -427,50 +907,43 @@
   }
 
   .melee-missile-attack-damage {
+    border: var(--system-frame-border);
     display: grid;
-    gap: 4px;
+    gap: 3px 8px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-block-start: 8px;
+    padding: 3px 6px;
 
-    .box-border {
+    .attack-modifier {
+      align-items: center;
+      display: flex;
+      gap: 2px 3px;
       position: relative;
-    }
 
-    input {
-      border: 0;
-      font-size: 14px;
-      height: 15px;
-      margin: 2px 6px 3px 6px;
-      width: calc(100% - 12px);
-    }
+      label {
+        flex: 1;
+        font-size: 12px;
+        line-height: 1.15;
+      }
 
-    label {
-      display: block;
-      font-size: 12px;
-      height: 32px;
-      line-height: 1.2;
-      padding-bottom: 2px;
-      padding-top: 1px;
+      input {
+        flex: 0 1 5ch;
+        font-size: 14px;
+        height: 18px;
+        min-width: 0;
+      }
     }
 
     .attack-bonus-effects {
-      position: absolute;
-      top: 2px;
-      right: 2px;
       display: flex;
-      flex-direction: column;
+      flex-wrap: wrap;
       gap: 2px;
 
       .attack-bonus-effect-icon {
-        width: 14px;
-        height: 14px;
         border: 0;
-        border-radius: 2px;
         cursor: help;
-        opacity: 0.8;
-
-        &:hover {
-          opacity: 1;
-        }
+        height: 14px;
+        width: 14px;
       }
     }
   }
@@ -507,7 +980,7 @@
     border-bottom: 1px dotted var(--system-border-color);
     column-gap: 6px;
     display: flex;
-    min-height: 42px;
+    min-height: 28px;
     text-align: left;
 
     &:last-child {
@@ -520,12 +993,12 @@
 
       input {
         align-self: center;
-        background: var(--system-background);
-        border-radius: 100px;
-        font-size: 18px;
-        height: 34px;
+        background: var(--system-input-background);
+        border-radius: 0;
+        font-size: 14px;
+        height: 18px;
         text-align: center;
-        width: 40px;
+        width: 54px;
       }
 
       .save-effects {
@@ -914,13 +1387,16 @@
  * top-left corner of the HP shield (the right half of the AC/HP box), clear
  * of the HP effect icons in the top-right corner.
  */
-.dcc .ac-and-hp .hp-subdual {
+.dcc .hp-subdual {
   cursor: help;
   font-size: 11px;
-  left: calc(50% + 4px);
   line-height: 1;
+  white-space: nowrap;
+}
+
+.dcc .ac-and-hp .hp-subdual {
+  left: calc(50% + 4px);
   position: absolute;
   top: 4px;
-  white-space: nowrap;
   z-index: 10;
 }

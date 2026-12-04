@@ -202,9 +202,7 @@ test.describe('Charged Magic Items E2E Tests', () => {
       return page.evaluate(() => game.messages.size)
     }, { timeout: 10000 }).toBeGreaterThan(messagesBefore)
 
-    const charges = await page.evaluate(({ actorId, wandId }) => {
-      return game.actors.get(actorId).items.get(wandId).system.charges.value
-    }, fixtures)
-    expect(charges).toBe(1)
+    await expect.poll(() => page.evaluate(({ actorId, wandId }) =>
+      game.actors.get(actorId).items.get(wandId).system.charges.value, fixtures)).toBe(1)
   })
 })

@@ -133,6 +133,7 @@
   "DCC.ActorTypeNPC": "NPC 数据条",
   "DCC.ActorTypePlayer": "PC 数据块",
   "DCC.Add": "添加",
+  "DCC.AddWeapon": "添加",
   "DCC.AddClassLevelToInitiative": "对先攻添加职业等级",
   "DCC.AddClassLevelToInitiativeConfig": "对先攻添加职业等级",
   "DCC.AddClassLevelToInitiativeConfigHint": "对先攻添加职业等级（譬如战士）",

@@ -1,6 +1,6 @@
 {{!-- Sheet Header: player status + tab navigation --}}
+{{#if playerCharacter}}
 <div class="sheet-navigation">
-  {{#if playerSheet}}
   {{!-- Read-only status of the values players check most often. --}}
   <div class="sheet-status">
     <span class="status-item status-hp" role="group"
@@ -15,12 +15,17 @@
       <span class="status-label">{{localize "DCC.ArmorClassShort"}}</span>
       <span class="status-value">{{system.attributes.ac.value}}</span>
     </span>
-    <span class="status-item status-action-dice" role="group" aria-label="{{localize 'DCC.ActionDice'}}">
+    <span class="status-item status-action-dice" role="group" aria-label="{{localize 'DCC.system.attributes.actionDice.value'}}">
       <i class="fas fa-dice-d20" aria-hidden="true"></i>
+      <span class="status-label">{{localize 'DCC.system.attributes.actionDice.value'}}</span>
       {{#if showActionDiceChips}}
-        {{#each actionDiceChips as |die|}}
-          <span class="action-die-chip {{die.cssClass}}">{{die.label}}</span>
-        {{/each}}
+        <span class="status-dice-list">
+          {{#each actionDiceChips as |die|}}
+            <span class="{{die.cssClass}}" role="group" aria-label="{{die.useLabel}}" title="{{die.useLabel}}">
+              {{die.label}}{{#if die.stateLabel}} <span class="status-die-state">{{die.stateLabel}}</span>{{/if}}
+            </span>
+          {{/each}}
+        </span>
       {{else}}
         <span class="status-value">{{system.attributes.actionDice.value}}</span>
       {{/if}}
@@ -30,12 +35,13 @@
         must sit directly inside the button and icons come from CSS. --}}
   <nav class="sheet-tabs tabs player-tabs">
     {{#each tabs as |tab|}}
-      <button type="button" class="{{tab.cssClass}}" data-action="tab" data-group="{{tab.group}}"
+      <button type="button" id="{{@root.partId}}-{{tab.id}}" class="{{tab.cssClass}}" data-action="tab" data-group="{{tab.group}}"
               data-tab="{{tab.id}}" aria-pressed="{{tab.active}}"
               {{#if tab.tooltip}}data-tooltip="{{localize tab.tooltip}}"{{/if}}>{{localize tab.label}}</button>
     {{/each}}
   </nav>
-  {{else}}
+</div>
+{{else}}
   <nav class="sheet-tabs tabs responsive-tabs">
     <div class="tabs-container">
       {{#each tabs as |tab|}}
@@ -51,5 +57,4 @@
       </div>
     </div>
   </nav>
-  {{/if}}
-</div>
+{{/if}}

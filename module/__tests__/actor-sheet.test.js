@@ -9,6 +9,7 @@ import '../__mocks__/foundry.js'
 import DCCActor from '../actor'
 import DCCItem from '../item'
 import DCCActorSheet from '../actor-sheet.js'
+import { DCCActorSheetGeneric } from '../actor-sheets-dcc.js'
 
 // Mock the dependencies
 vi.mock('../actor-level-change.js')
@@ -498,11 +499,12 @@ function renderPartsFor (type) {
   const actor = createActorWithItems(`actor-parts-${type}`, [])
   actor.type = type
   const sheet = createActorSheet(actor)
-  return { sheet, parts: sheet._configureRenderParts({}) }
+  const options = {}
+  return { options, parts: sheet._configureRenderParts(options) }
 }
 
 test('a player without a class renders the shared player templates and scrolls them', () => {
-  const { sheet, parts } = renderPartsFor('Player')
+  const { options, parts } = renderPartsFor('Player')
 
   expect(parts.character.template).toBe(PC_CHARACTER_TEMPLATE)
   expect(parts.character.scrollable).toEqual([''])
@@ -511,15 +513,29 @@ test('a player without a class renders the shared player templates and scrolls t
     '.equipment-subtab[data-tab="weapons"]',
     '.equipment-subtab[data-tab="goods"]'
   ])
-  expect(sheet._playerSheet).toBe(true)
+  expect(options).toMatchObject({ playerCharacter: true, playerEquipment: true })
 })
 
 test('an NPC keeps its templates and registered part descriptors', () => {
-  const { sheet, parts } = renderPartsFor('NPC')
+  const { options, parts } = renderPartsFor('NPC')
 
   expect(parts.character).toEqual({ id: 'character', template: NPC_CHARACTER_TEMPLATE, templates: [] })
   expect(parts.equipment).toEqual({ id: 'equipment', template: NPC_EQUIPMENT_TEMPLATE, templates: [] })
-  expect(sheet._playerSheet).toBe(false)
+  expect(options).toMatchObject({ playerCharacter: false, playerEquipment: false })
+})
+
+test('a generic NPC using the shared templates keeps the legacy markup and native scroll defaults', () => {
+  const actor = createActorWithItems('actor-generic-npc', [])
+  actor.type = 'NPC'
+  const sheet = new DCCActorSheetGeneric({ document: actor, dragDrop: [] })
+  const options = {}
+  const parts = sheet._configureRenderParts(options)
+
+  expect(parts.character).toMatchObject({ template: PC_CHARACTER_TEMPLATE })
+  expect(parts.equipment).toMatchObject({ template: PC_EQUIPMENT_TEMPLATE })
+  expect(parts.character.scrollable).toBeUndefined()
+  expect(parts.equipment.scrollable).toBeUndefined()
+  expect(options).toMatchObject({ playerCharacter: false, playerEquipment: false })
 })
 
 test('a subclass template is left alone and keeps its own scroll containers', () => {
@@ -529,37 +545,44 @@ test('a subclass template is left alone and keeps its own scroll containers', ()
         id: 'character',
         template: 'systems/dcc/templates/actor-partial-custom.html',
         scrollable: ['ol.custom']
+      },
+      equipment: {
+        id: 'equipment',
+        template: PC_EQUIPMENT_TEMPLATE,
+        scrollable: ['ol.inventory']
       }
     }
   }
   const actor = createActorWithItems('actor-parts-custom', [])
   actor.type = 'Player'
   const sheet = new CustomSheet({ document: actor, dragDrop: [] })
-  const parts = sheet._configureRenderParts({})
+  const options = {}
+  const parts = sheet._configureRenderParts(options)
 
   expect(parts.character.template).toBe('systems/dcc/templates/actor-partial-custom.html')
   expect(parts.character.scrollable).toEqual(['ol.custom'])
-  // The default equipment part still opts into the player layout, but a
-  // custom Character template keeps the sheet off the shared navigation.
-  expect(parts.equipment.template).toBe(PC_EQUIPMENT_TEMPLATE)
-  expect(sheet._playerSheet).toBe(false)
+  expect(parts.equipment.scrollable).toContain('ol.inventory')
+  expect(parts.equipment.scrollable).toContain('.equipment-subtab[data-tab="goods"]')
+  expect(CustomSheet.CLASS_PARTS.equipment.scrollable).toEqual(['ol.inventory'])
+  expect(options).toMatchObject({ playerCharacter: false, playerEquipment: true })
 })
 
 test('a subclass that shadows PARTS with its own template keeps it', () => {
   class OwnPartsSheet extends DCCActorSheet {
     static PARTS = {
       ...DCCActorSheet.PARTS,
-      character: { id: 'character', template: 'systems/dcc/templates/actor-partial-own.html' }
+      equipment: { id: 'equipment', template: 'systems/dcc/templates/actor-partial-own.html' }
     }
   }
   const actor = createActorWithItems('actor-parts-own', [])
   actor.type = 'Player'
   const sheet = new OwnPartsSheet({ document: actor, dragDrop: [] })
-  const parts = sheet._configureRenderParts({})
+  const options = {}
+  const parts = sheet._configureRenderParts(options)
 
-  expect(parts.character.template).toBe('systems/dcc/templates/actor-partial-own.html')
-  expect(parts.character.scrollable).toBeUndefined()
-  expect(sheet._playerSheet).toBe(false)
+  expect(parts.equipment.template).toBe('systems/dcc/templates/actor-partial-own.html')
+  expect(parts.equipment.scrollable).toBeUndefined()
+  expect(options).toMatchObject({ playerCharacter: true, playerEquipment: false })
 })
 
 /* -------------------------------------------- */

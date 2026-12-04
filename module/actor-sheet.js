@@ -27,9 +27,7 @@ const { ActorSheetV2 } = foundry.applications.sheets
 const { ApplicationTabsConfiguration } = foundry.applications.types
 
 /**
- * The shared player layout: every Player sheet uses these templates, and the
- * markup owning the scroll position is the tab section itself (character) or
- * the equipment subtab sections (equipment).
+ * Scroll containers for the built-in player layouts.
  */
 const PLAYER_PARTS = {
   character: {
@@ -261,7 +259,8 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       items: this.options.document.items,
       ...prepareActionDiceContext(actor),
       notesHTML: await prepareNotes(actor),
-      playerSheet: this._playerSheet === true,
+      playerCharacter: options.playerCharacter,
+      playerEquipment: options.playerEquipment,
       parts: {},
       system: this.options.document.system,
       // With more than one tab group defined, ApplicationV2 no longer
@@ -333,7 +332,8 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }
 
     // Allow subclasses to define additional parts
-    for (const [key, part] of Object.entries(this.constructor.CLASS_PARTS || [])) {
+    const classParts = this.constructor.CLASS_PARTS ?? {}
+    for (const [key, part] of Object.entries(classParts)) {
       if (!part || !part.template) continue
       parts[key] = part
     }
@@ -345,18 +345,17 @@ class DCCActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const isPlayer = this.options.document?.type === 'Player'
     for (const [key, { template, scrollable }] of Object.entries(PLAYER_PARTS)) {
       const part = parts[key]
-      if (!part?.template) continue
-      const resolved = isPlayer && part.template === DCCActorSheet.PARTS[key]?.template ? template : part.template
-      if (resolved !== template) continue
+      const flag = key === 'character' ? 'playerCharacter' : 'playerEquipment'
+      const inherited = !classParts[key]?.template && this.constructor.PARTS[key] === DCCActorSheet.PARTS[key]
+      const resolved = isPlayer && inherited ? template : part?.template
+      options[flag] = isPlayer && resolved === template
+      if (!options[flag]) continue
       parts[key] = {
         ...part,
         template: resolved,
         scrollable: [...new Set([...(part.scrollable ?? []), ...scrollable])]
       }
     }
-    this._playerSheet = isPlayer &&
-      Object.keys(PLAYER_PARTS).every(key => parts[key]?.template === PLAYER_PARTS[key].template)
-
     return parts
   }
 

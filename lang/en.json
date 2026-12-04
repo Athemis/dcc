@@ -118,6 +118,7 @@
   "DCC.ActorTypeNPC": "NPC Statline(s)",
   "DCC.ActorTypePlayer": "Player Statblock(s)",
   "DCC.Add": "Add",
+  "DCC.AddWeapon": "Add",
   "DCC.AddClassLevelToInitiative": "Add Class Level to Initiative",
   "DCC.AddClassLevelToInitiativeConfig": "Add Class Level to Initiative",
   "DCC.AddClassLevelToInitiativeConfigHint": "Add Class Level to Initiative (e.g. for Warriors)",

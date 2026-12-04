@@ -508,10 +508,11 @@ test.describe('DCC Sheet UI', () => {
       const notesInput = sheet.locator('input[name$=".system.description.summary"]')
       await expect(notesInput).toHaveValue(note)
 
-      // Another form edit re-renders the part — the note must come back intact
-      await sheet.locator('.player-weapon [data-action="increaseQty"]').first().click()
-      await expect.poll(async () => page.evaluate(() =>
-        game.actors.getName('V14 Note Probe').items.getName('V14 Note Dagger').system.quantity), { timeout: 5000 }).toBe(2)
+      const nameInput = sheet.locator('.player-weapon .weapon-name')
+      await nameInput.fill('Renamed Note Dagger')
+      await nameInput.press('Tab')
+      await expect.poll(() => page.evaluate(() =>
+        game.actors.getName('V14 Note Probe').items.getName('Renamed Note Dagger')?.system.description.summary)).toBe(note)
       await expect(notesInput).toHaveValue(note)
     })
 
@@ -542,7 +543,7 @@ test.describe('DCC Sheet UI', () => {
 
       const layout = await page.evaluate(() => {
         const root = [...foundry.applications.instances.values()].find(a => a.actor?.name === 'V14 Narrow Weapons').element
-        const part = root.querySelector('[data-application-part="equipment"]')
+        const part = root.querySelector('.equipment-subtab[data-tab="weapons"]')
         const clipped = [...part.querySelectorAll('.player-weapon button, .weapon-shadow-row button')]
           .filter(b => b.scrollWidth > b.clientWidth + 1)
           .map(b => b.textContent.trim())
@@ -552,7 +553,7 @@ test.describe('DCC Sheet UI', () => {
           clipped
         }
       })
-      expect(layout.width).toBeLessThan(500)
+      expect(layout.width).toBe(460)
       expect(layout.overflowX).toBe(false)
       expect(layout.clipped).toEqual([])
 
@@ -591,6 +592,29 @@ test.describe('DCC Sheet UI', () => {
       await expect(sheet.locator('.armor-list')).toBeVisible()
       await expect(sheet.locator('.container-list .container-row')).toBeVisible()
       await expect(sheet.locator('.item-list-currency')).toBeVisible()
+    })
+
+    test('a generic NPC keeps its legacy character grid and equipment subtabs', async ({ page }) => {
+      await page.evaluate(async () => {
+        await Actor.create({
+          name: 'V14 Generic NPC',
+          type: 'NPC',
+          flags: { core: { sheetClass: 'dcc.DCCActorSheetGeneric' } },
+          system: { details: { sheetClass: 'Generic' } },
+          items: [{ type: 'weapon', name: 'Generic NPC Sword', system: { melee: true } }]
+        })
+      })
+
+      await openActorSheet(page, 'V14 Generic NPC')
+      const sheet = page.locator('.dcc.actor.sheet')
+      await expect(sheet.locator('.character-grid')).toBeVisible()
+      await expect(sheet.locator('.sheet-status')).toHaveCount(0)
+      await sheet.locator('a[data-tab="equipment"][data-action="tab"]').click()
+      const weapons = sheet.locator('.equipment-subtab[data-tab="weapons"] .weapon-list').first()
+      await expect(weapons.locator('input[name$=".name"]')).toHaveValue('Generic NPC Sword')
+      expect(await weapons.evaluate(el => getComputedStyle(el).gridTemplateColumns)).toMatch(/55px 65px 90px 52px 48px$/)
+      await sheet.locator('.equipment-subtabs a[data-tab="goods"]').click()
+      await expect(sheet.locator('.equipment-subtab[data-tab="goods"] .item-list-currency')).toBeVisible()
     })
   })
 

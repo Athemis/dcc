@@ -140,6 +140,8 @@ export function prepareActionDiceContext (actor, {
 
   const actionDiceChips = slots.map((slot, index) => {
     const isSpent = spent ? !!spent[index] : false
+    const use = useLabel(slot.use)
+    const state = combatant ? localize(isSpent ? 'DCC.ActionDieStateSpent' : 'DCC.ActionDieStateReady') : ''
     const cssClass = [
       'action-die-chip',
       slot.use && slot.use !== 'any' ? 'restricted' : '',
@@ -150,18 +152,20 @@ export function prepareActionDiceContext (actor, {
       index,
       label: actionDieLabel(slot),
       use: slot.use || 'any',
+      useLabel: use,
+      stateLabel: state,
       restricted: !!slot.use && slot.use !== 'any',
       spent: isSpent,
       cssClass,
       tooltip: combatant
         ? format(interactive ? 'DCC.ActionDiceChipToggleHint' : 'DCC.ActionDiceChipStateHint', {
           slot: (slot.slot ?? 0) + 1,
-          use: useLabel(slot.use),
-          state: localize(isSpent ? 'DCC.ActionDieStateSpent' : 'DCC.ActionDieStateReady')
+          use,
+          state
         })
         : format('DCC.ActionDiceChipHint', {
           slot: (slot.slot ?? 0) + 1,
-          use: useLabel(slot.use)
+          use
         })
     }
   })

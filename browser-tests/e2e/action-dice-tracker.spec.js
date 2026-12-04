@@ -1179,9 +1179,10 @@ test.describe('Action-dice combat tracker pips', () => {
       await expect(chip).toHaveJSProperty('tagName', 'BUTTON')
       await expect(chip).toHaveAttribute('aria-pressed', 'false')
 
-      await chip.focus()
-      await page.keyboard.press('Space')
+      await chip.press('Space')
 
+      const status = page.locator('.sheet-status .status-dice-list').locator('.action-die-chip').nth(1)
+      await expect(status).toContainText('spent')
       await expect(chip).toHaveAttribute('aria-pressed', 'true')
       await expect(chip).toHaveClass(/spent/)
       await expect(chip).toBeFocused()

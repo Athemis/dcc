@@ -12,6 +12,7 @@
 
   /* Status strip + navigation stay put; only the tab content scrolls. */
   .sheet-navigation {
+    container: sheet-navigation / inline-size;
     display: flex;
     flex: 0 0 auto;
     flex-direction: column;
@@ -22,34 +23,53 @@
     display: flex;
     flex-wrap: wrap;
     font-family: var(--system-data-font), serif;
-    font-size: 12px;
-    gap: 4px 14px;
-    padding: 2px 0 4px;
+    font-size: 14px;
+    gap: 4px 8px;
+    padding: 4px 0;
 
     .status-item {
       align-items: center;
       display: inline-flex;
+      flex-wrap: wrap;
       gap: 4px;
       line-height: 1.4;
+      min-width: 0;
       white-space: nowrap;
+
+      &:not(:last-child) {
+        border-inline-end: 1px solid var(--system-border-subtle-color);
+        padding-inline-end: 8px;
+      }
     }
 
     .status-value {
       font-weight: bold;
     }
 
-    /* Read-only listing: same chip look, never a control. */
+    .status-dice-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
     .action-die-chip {
       cursor: default;
-      pointer-events: none;
+      line-height: 1.2;
+      opacity: 1;
+      padding-inline: 5px;
+
+      &.ready { border-color: var(--system-accent-color); }
+      &.spent { color: var(--system-text-muted-color); }
+      .status-die-state { margin-inline-start: 2px; }
     }
   }
 
   /* Player tabs wrap instead of overflowing: the class list grows with each
      class and localized labels are wider than the English ones. */
-  .sheet-tabs.player-tabs {
+  .sheet-tabs.player-tabs,
+  .player-equipment nav.equipment-subtabs {
     align-items: center;
-    border-top: 0;
+    border-top: 1px solid var(--system-border-subtle-color);
     column-gap: 2px;
     flex-wrap: wrap;
     justify-content: flex-start;
@@ -63,26 +83,38 @@
       border: 0;
       border-bottom: 2px solid transparent;
       border-radius: 0;
+      box-shadow: none;
       color: inherit;
       cursor: pointer;
       flex: 0 0 auto;
       font: inherit;
-      padding: 4px 5px;
+      outline: 0;
+      padding: 3px;
+      text-shadow: none;
       white-space: nowrap;
 
+      &::before { padding-inline-end: 3px; }
+
       &.active {
-        border-bottom-color: var(--system-primary-color);
+        border-bottom-color: var(--system-accent-color);
         font-weight: bold;
       }
 
       &:hover {
-        box-shadow: none;
+        background: var(--system-input-background);
       }
 
       &:focus-visible {
         outline: 2px solid var(--system-primary-color);
         outline-offset: -2px;
       }
+    }
+  }
+
+  @container sheet-navigation (width < 490px) {
+    nav.sheet-tabs.player-tabs button[data-tab] {
+      flex: 1 1 30%;
+      min-width: max-content;
     }
   }
 

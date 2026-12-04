@@ -98,8 +98,9 @@ test.describe('DCC Ability Score Log E2E Tests', () => {
     // The Str value input is readonly and opens the edit dialog
     const strInput = page.locator('.dcc.actor.sheet input[name="system.abilities.str.value"]')
     await expect(strInput).toHaveAttribute('readonly', '')
+    await strInput.scrollIntoViewIfNeeded()
     await strInput.click()
-    await page.waitForSelector('.dcc.ability-score-config', { timeout: 5000 })
+    await expect(page.locator('.dcc.ability-score-config')).toBeVisible()
 
     // Spellburn is the default reason for Str; set the new value and a note
     await expect(page.locator('.dcc.ability-score-config input[value="spellburn"]')).toBeChecked()
